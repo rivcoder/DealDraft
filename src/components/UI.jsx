@@ -1,40 +1,40 @@
-// ─── DESIGN SYSTEM — Premium Dark ────────────────────────────────────────────
-// Inspired by: Linear, Vercel, Raycast, Stripe
-// Typography: Inter | Color: Deep space purple + emerald | Feel: Alive, crisp
+// ─── DESIGN SYSTEM — Warm Cream & Rose Pink ──────────────────────────────────
+// Inspired by: QuoteGen Brand Identity
+// Typography: Inter | Color: Cream background, dark charcoal text, rose pink accents
 
 export const C = {
   // Backgrounds
-  base:          "#0a0a0f",   // page bg
-  surface:       "#0f0f16",   // elevated card bg
-  surfaceHigh:   "#16162a",   // higher card / hover
-  surfaceBorder: "rgba(255,255,255,0.06)",
-  surfaceBorderHover: "rgba(255,255,255,0.12)",
+  base:          "#FAF6F0",   // warm light cream page bg
+  surface:       "#FFFFFF",   // clean white elevated card bg
+  surfaceHigh:   "#F3EFEA",   // higher card / hover
+  surfaceBorder: "rgba(30,30,36,0.08)",
+  surfaceBorderHover: "rgba(30,30,36,0.16)",
 
   // Text
-  text:          "#f8fafc",
-  textSub:       "#94a3b8",
-  textMuted:     "#475569",
+  text:          "#1E1E24",   // dark charcoal text
+  textSub:       "#5C5B66",   // secondary text
+  textMuted:     "#8C8B99",   // muted text
 
   // Accent
-  accent:        "#7c3aed",
-  accentLight:   "#a855f7",
-  accentGlow:    "rgba(124,58,237,0.25)",
-  accentGrad:    "linear-gradient(135deg, #7c3aed, #a855f7)",
+  accent:        "#EE657A",   // rose pink accent
+  accentLight:   "#F47185",   // light rose pink
+  accentGlow:    "rgba(238,101,122,0.22)",
+  accentGrad:    "linear-gradient(135deg, #EE657A, #F48B9B)",
 
   // Status
-  success:       "#22c55e",
-  successGlow:   "rgba(34,197,94,0.2)",
-  danger:        "#ef4444",
+  success:       "#10B981",
+  successGlow:   "rgba(16,185,129,0.2)",
+  danger:        "#EF4444",
   dangerGlow:    "rgba(239,68,68,0.2)",
-  warning:       "#f59e0b",
+  warning:       "#F59E0B",
   warningGlow:   "rgba(245,158,11,0.2)",
 
-  // Legacy aliases (for existing components)
-  bg:            "#0f0f16",
-  bgSub:         "#0a0a0f",
-  bgHover:       "#16162a",
-  border:        "rgba(255,255,255,0.06)",
-  borderStrong:  "rgba(255,255,255,0.12)",
+  // Legacy aliases
+  bg:            "#FFFFFF",
+  bgSub:         "#FAF6F0",
+  bgHover:       "#F3EFEA",
+  border:        "rgba(30,30,36,0.08)",
+  borderStrong:  "rgba(30,30,36,0.16)",
 };
 
 // ── Shared styles ────────────────────────────────────────────────────────────
@@ -160,7 +160,7 @@ export function SelectInput({ label, value, onChange, options, hint }) {
         }}
       >
         {options.map(opt => (
-          <option key={opt.value} value={opt.value} style={{ background: "#1a1a2e" }}>{opt.label}</option>
+          <option key={opt.value} value={opt.value} style={{ background: "#FFFFFF", color: C.text }}>{opt.label}</option>
         ))}
       </select>
       {hint && <div style={{ fontSize: 11, color: C.textMuted, marginTop: 5 }}>{hint}</div>}
@@ -172,8 +172,8 @@ export function Toggle({ label, checked, onChange, sublabel }) {
   return (
     <button onClick={() => onChange(!checked)} style={{
       display: "flex", alignItems: "center", justifyContent: "space-between",
-      background: checked ? "rgba(124,58,237,0.08)" : C.surface,
-      border: `1px solid ${checked ? "rgba(124,58,237,0.3)" : C.surfaceBorder}`,
+      background: checked ? "rgba(238,101,122,0.08)" : C.surface,
+      border: `1px solid ${checked ? "rgba(238,101,122,0.3)" : C.surfaceBorder}`,
       borderRadius: 10, padding: "12px 16px",
       cursor: "pointer", color: C.text, width: "100%",
       fontFamily: ff, transition: "all 0.2s",
@@ -185,14 +185,14 @@ export function Toggle({ label, checked, onChange, sublabel }) {
       {/* Toggle pill */}
       <div style={{
         width: 38, height: 21, borderRadius: 99, flexShrink: 0,
-        background: checked ? C.accentGrad : "rgba(255,255,255,0.08)",
+        background: checked ? C.accentGrad : "rgba(30,30,36,0.12)",
         position: "relative", transition: "background 0.2s",
         boxShadow: checked ? `0 0 10px ${C.accentGlow}` : "none",
       }}>
         <div style={{
           width: 15, height: 15, borderRadius: "50%", background: "#fff",
           position: "absolute", top: 3, left: checked ? 20 : 3,
-          transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.4)",
+          transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
         }} />
       </div>
     </button>
@@ -202,13 +202,13 @@ export function Toggle({ label, checked, onChange, sublabel }) {
 export function ChoiceCard({ option, selected, onClick }) {
   return (
     <button onClick={onClick} style={{
-      background: selected ? "rgba(124,58,237,0.1)" : C.surface,
-      border: `1px solid ${selected ? "rgba(124,58,237,0.4)" : C.surfaceBorder}`,
+      background: selected ? "rgba(238,101,122,0.08)" : C.surface,
+      border: `1px solid ${selected ? "rgba(238,101,122,0.4)" : C.surfaceBorder}`,
       borderRadius: 10, padding: "14px 16px",
       cursor: "pointer", textAlign: "left",
       color: C.text, width: "100%",
       fontFamily: ff, transition: "all 0.2s",
-      boxShadow: selected ? `0 0 0 1px rgba(124,58,237,0.2), 0 4px 16px rgba(124,58,237,0.1)` : "none",
+      boxShadow: selected ? `0 0 0 1px rgba(238,101,122,0.2), 0 4px 16px rgba(238,101,122,0.1)` : "none",
     }}
     onMouseEnter={e => { if (!selected) { e.currentTarget.style.background = C.surfaceHigh; e.currentTarget.style.borderColor = C.surfaceBorderHover; } }}
     onMouseLeave={e => { if (!selected) { e.currentTarget.style.background = C.surface; e.currentTarget.style.borderColor = C.surfaceBorder; } }}
@@ -226,7 +226,7 @@ export function ChoiceCard({ option, selected, onClick }) {
         </div>
         <div style={{
           width: 18, height: 18, borderRadius: "50%", flexShrink: 0,
-          border: `2px solid ${selected ? C.accent : "rgba(255,255,255,0.15)"}`,
+          border: `2px solid ${selected ? C.accent : "rgba(30,30,36,0.18)"}`,
           background: selected ? C.accent : "transparent",
           display: "flex", alignItems: "center", justifyContent: "center",
           transition: "all 0.15s",
@@ -243,8 +243,8 @@ export function FeatureToggle({ option, checked, onChange }) {
   return (
     <button onClick={() => onChange(!checked)} style={{
       display: "flex", alignItems: "center", gap: 12,
-      background: checked ? "rgba(124,58,237,0.08)" : C.surface,
-      border: `1px solid ${checked ? "rgba(124,58,237,0.3)" : C.surfaceBorder}`,
+      background: checked ? "rgba(238,101,122,0.08)" : C.surface,
+      border: `1px solid ${checked ? "rgba(238,101,122,0.3)" : C.surfaceBorder}`,
       borderRadius: 10, padding: "11px 14px",
       cursor: "pointer", color: C.text,
       textAlign: "left", width: "100%",
@@ -262,7 +262,7 @@ export function FeatureToggle({ option, checked, onChange }) {
       )}
       <div style={{
         width: 16, height: 16, borderRadius: 5, flexShrink: 0,
-        border: `2px solid ${checked ? C.accent : "rgba(255,255,255,0.15)"}`,
+        border: `2px solid ${checked ? C.accent : "rgba(30,30,36,0.18)"}`,
         background: checked ? C.accent : "transparent",
         display: "flex", alignItems: "center", justifyContent: "center",
         transition: "all 0.15s",
@@ -309,7 +309,7 @@ export function Card({ children, style = {}, glow = false }) {
       borderRadius: 12,
       border: `1px solid ${C.surfaceBorder}`,
       padding: 20,
-      boxShadow: glow ? `0 0 30px ${C.accentGlow}` : "0 1px 3px rgba(0,0,0,0.3)",
+      boxShadow: glow ? `0 0 30px ${C.accentGlow}` : "0 2px 8px rgba(30,30,36,0.04)",
       ...style
     }}>
       {children}
@@ -362,14 +362,14 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 5, f
         <FieldLabel>{label}</FieldLabel>
         <span style={{
           fontSize: 14, fontWeight: 700, color: C.accentLight,
-          background: "rgba(124,58,237,0.15)", padding: "2px 10px",
+          background: "rgba(238,101,122,0.12)", padding: "2px 10px",
           borderRadius: 6, letterSpacing: -0.3,
         }}>{format(value)}</span>
       </div>
       {sublabel && <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 8 }}>{sublabel}</div>}
       <div style={{ position: "relative", padding: "4px 0" }}>
         <div style={{
-          height: 6, borderRadius: 99, background: "rgba(255,255,255,0.08)",
+          height: 6, borderRadius: 99, background: "rgba(30,30,36,0.08)",
           position: "absolute", left: 0, right: 0, top: "50%", transform: "translateY(-50%)"
         }} />
         <div style={{
@@ -403,8 +403,8 @@ export function CheckboxGroup({ label, options, selected, onChange }) {
           return (
             <button key={opt.value} onClick={() => toggle(opt.value)} style={{
               padding: "7px 14px", borderRadius: 8, fontSize: 13, fontWeight: 500,
-              border: `1px solid ${active ? "rgba(124,58,237,0.4)" : C.surfaceBorder}`,
-              background: active ? "rgba(124,58,237,0.12)" : C.surface,
+              border: `1px solid ${active ? "rgba(238,101,122,0.4)" : C.surfaceBorder}`,
+              background: active ? "rgba(238,101,122,0.12)" : C.surface,
               color: active ? C.accentLight : C.textSub,
               cursor: "pointer", fontFamily: ff, transition: "all 0.15s",
               boxShadow: active ? `0 0 10px ${C.accentGlow}` : "none",
@@ -430,7 +430,7 @@ export function ProgressBar({ current, total }) {
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontSize: 11, color: C.textMuted }}>
         <span>Step {current} of {total}</span><span style={{ color: C.accentLight, fontWeight: 600 }}>{pct}%</span>
       </div>
-      <div style={{ height: 3, background: "rgba(255,255,255,0.06)", borderRadius: 99 }}>
+      <div style={{ height: 3, background: "rgba(30,30,36,0.08)", borderRadius: 99 }}>
         <div style={{ height: "100%", width: `${pct}%`, background: C.accentGrad, borderRadius: 99, transition: "width 0.4s", boxShadow: `0 0 8px ${C.accentGlow}` }} />
       </div>
     </div>

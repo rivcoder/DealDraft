@@ -43,12 +43,12 @@ export const MODE_LABELS = {
 };
 
 export const MODE_COLORS = {
-  freelancer: "#6c63ff",
+  freelancer: "#EE657A",
   agency: "#f59e0b",
   business: "#10b981",
   contractor: "#f87171",
   product: "#38bdf8",
-  custom: "#a78bfa",
+  custom: "#F47185",
 };
 
 export const MODE_ICONS = {

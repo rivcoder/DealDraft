@@ -28,7 +28,7 @@ export default function ModeSelector({ onSelect }) {
       {/* Ambient blobs */}
       <div style={{
         position: "fixed", width: 600, height: 600, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(124,58,237,0.09) 0%, transparent 65%)",
+        background: "radial-gradient(circle, rgba(238,101,122,0.12) 0%, transparent 65%)",
         top: "40%", left: "50%", transform: "translate(-50%, -50%)",
         pointerEvents: "none",
       }} />
@@ -37,16 +37,16 @@ export default function ModeSelector({ onSelect }) {
       <div style={{ textAlign: "center", marginBottom: 40, position: "relative", zIndex: 1 }}>
         <div style={{
           width: 52, height: 52, borderRadius: 14, margin: "0 auto 20px",
-          background: "linear-gradient(135deg, #7c3aed, #a855f7)",
+          background: C.accentGrad,
           display: "flex", alignItems: "center", justifyContent: "center",
-          boxShadow: "0 0 28px rgba(124,58,237,0.45)",
+          boxShadow: `0 0 28px ${C.accentGlow}`,
         }}>
           <img src={logo} alt="QuoteGen" style={{ width: 30, objectFit: "contain" }} />
         </div>
 
         <div style={{
           fontSize: 28, fontWeight: 800, letterSpacing: -0.8, marginBottom: 10,
-          background: "linear-gradient(135deg, #f8fafc 0%, #94a3b8 100%)",
+          background: "linear-gradient(135deg, #1E1E24 0%, #5C5B66 100%)",
           WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
         }}>
           Who are you?
@@ -73,17 +73,17 @@ export default function ModeSelector({ onSelect }) {
               onMouseLeave={() => setHovering(null)}
               style={{
                 background: isSelected
-                  ? "rgba(124,58,237,0.12)"
+                  ? "rgba(238,101,122,0.12)"
                   : isHover ? C.surfaceHigh : C.surface,
                 border: `1px solid ${isSelected
-                  ? "rgba(124,58,237,0.45)"
+                  ? "rgba(238,101,122,0.45)"
                   : isHover ? C.surfaceBorderHover : C.surfaceBorder}`,
                 borderRadius: 12, padding: "18px 14px",
                 cursor: "pointer", textAlign: "left",
                 fontFamily: ff, transition: "all 0.18s",
                 boxShadow: isSelected
-                  ? `0 0 0 1px rgba(124,58,237,0.2), 0 8px 24px rgba(124,58,237,0.12)`
-                  : isHover ? "0 4px 16px rgba(0,0,0,0.2)" : "none",
+                  ? `0 0 0 1px rgba(238,101,122,0.2), 0 8px 24px rgba(238,101,122,0.12)`
+                  : isHover ? "0 4px 16px rgba(30,30,36,0.06)" : "none",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
@@ -91,9 +91,9 @@ export default function ModeSelector({ onSelect }) {
                 {isSelected && (
                   <div style={{
                     width: 20, height: 20, borderRadius: "50%",
-                    background: "linear-gradient(135deg, #7c3aed, #a855f7)",
+                    background: C.accentGrad,
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    boxShadow: "0 0 10px rgba(124,58,237,0.5)",
+                    boxShadow: `0 0 10px ${C.accentGlow}`,
                   }}>
                     <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
                       <path d="M1 3.5l2.5 2.5L8 1" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -111,10 +111,10 @@ export default function ModeSelector({ onSelect }) {
                 {m.tags.map(t => (
                   <span key={t} style={{
                     fontSize: 10, fontWeight: 600,
-                    background: isSelected ? "rgba(124,58,237,0.15)" : "rgba(255,255,255,0.05)",
+                    background: isSelected ? "rgba(238,101,122,0.15)" : C.surfaceHigh,
                     color: isSelected ? C.accentLight : C.textMuted,
                     borderRadius: 5, padding: "2px 7px",
-                    border: `1px solid ${isSelected ? "rgba(124,58,237,0.2)" : "rgba(255,255,255,0.05)"}`,
+                    border: `1px solid ${isSelected ? "rgba(238,101,122,0.2)" : C.surfaceBorder}`,
                     letterSpacing: 0.3,
                   }}>{t}</span>
                 ))}
@@ -131,17 +131,17 @@ export default function ModeSelector({ onSelect }) {
         style={{
           padding: "11px 36px", borderRadius: 9,
           border: "none",
-          background: selected ? "linear-gradient(135deg, #7c3aed, #a855f7)" : "rgba(255,255,255,0.05)",
+          background: selected ? C.accentGrad : C.surfaceHigh,
           color: selected ? "#fff" : C.textMuted,
           fontSize: 14, fontWeight: 700,
           cursor: selected ? "pointer" : "not-allowed",
           fontFamily: ff, transition: "all 0.15s",
-          boxShadow: selected ? "0 4px 20px rgba(124,58,237,0.4)" : "none",
+          boxShadow: selected ? `0 4px 20px ${C.accentGlow}` : "none",
           opacity: selected ? 1 : 0.5,
           position: "relative", zIndex: 1,
         }}
-        onMouseEnter={e => { if (selected) { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 8px 28px rgba(124,58,237,0.45)"; } }}
-        onMouseLeave={e => { if (selected) { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 4px 20px rgba(124,58,237,0.4)"; } }}
+        onMouseEnter={e => { if (selected) { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = `0 8px 28px ${C.accentGlow}`; } }}
+        onMouseLeave={e => { if (selected) { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = `0 4px 20px ${C.accentGlow}`; } }}
       >
         {selected ? `Continue as ${MODES.find(m => m.id === selected)?.title} →` : "Select a profile to continue"}
       </button>

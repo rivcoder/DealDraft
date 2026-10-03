@@ -139,12 +139,12 @@ export default function App() {
       {/* Ambient blobs */}
       <div style={{
         position: "fixed", width: 600, height: 600, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(124,58,237,0.06) 0%, transparent 70%)",
+        background: "radial-gradient(circle, rgba(238,101,122,0.12) 0%, transparent 70%)",
         top: -200, left: -100, pointerEvents: "none", zIndex: 0,
       }} />
       <div style={{
         position: "fixed", width: 400, height: 400, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(34,197,94,0.04) 0%, transparent 70%)",
+        background: "radial-gradient(circle, rgba(251,146,60,0.08) 0%, transparent 70%)",
         bottom: -100, right: 100, pointerEvents: "none", zIndex: 0,
       }} />
 
@@ -196,7 +196,7 @@ export default function App() {
             alignItems: "center", justifyContent: "space-between",
             transition: "border-color 0.15s, background 0.15s",
           }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = C.surfaceBorderHover; e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = C.surfaceBorderHover; e.currentTarget.style.background = C.surfaceHigh; }}
           onMouseLeave={e => { e.currentTarget.style.borderColor = C.surfaceBorder; e.currentTarget.style.background = C.surfaceHigh; }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
@@ -245,14 +245,14 @@ export default function App() {
                     <button key={item.id} onClick={() => { setActive(item.id); setSidebarOpen(false); }} style={{
                       width: "100%", display: "flex", alignItems: "center", gap: 9,
                       padding: "8px 10px", borderRadius: 8, border: "none",
-                      background: isActive ? "rgba(124,58,237,0.14)" : "transparent",
+                      background: isActive ? "rgba(238,101,122,0.12)" : "transparent",
                       color: isActive ? C.accentLight : C.textSub,
                       fontSize: 13, fontWeight: isActive ? 600 : 400,
                       cursor: "pointer", fontFamily: ff, textAlign: "left",
                       marginBottom: 2, transition: "all 0.15s",
                       borderLeft: isActive ? `2px solid ${C.accent}` : "2px solid transparent",
                     }}
-                    onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = "rgba(255,255,255,0.03)"; e.currentTarget.style.color = C.text; } }}
+                    onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = C.surfaceHigh; e.currentTarget.style.color = C.text; } }}
                     onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = C.textSub; } }}
                     >
                       <span style={{

@@ -67,7 +67,7 @@ export default function FreelancerProfile({ profile, setProfile }) {
                 <div style={{
                   width: "100%", height: "100%", display: "flex", alignItems: "center",
                   justifyContent: "center", flexDirection: "column",
-                  background: form.name ? "linear-gradient(135deg, #7c3aed, #a855f7)" : "transparent",
+                  background: form.name ? C.accentGrad : "transparent",
                 }}>
                   {form.name
                     ? <span style={{ fontSize: 26, fontWeight: 800, color: "#fff", fontFamily: ff }}>{initials}</span>

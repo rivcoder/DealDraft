@@ -39,44 +39,44 @@ function buildPDFHtml(answers, quote, currency, profile) {
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:'Segoe UI',Arial,sans-serif;padding:40px;color:#1a1a2e;background:#fff;max-width:800px;margin:0 auto;font-size:13px}
-  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:3px solid #6c63ff}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:3px solid #EE657A}
   .brand-block{display:flex;align-items:center;gap:14px}
   .logo{width:60px;height:60px;object-fit:contain;border-radius:8px}
   .brand-name{font-size:20px;font-weight:900;color:#1a1a2e}
   .brand-sub{font-size:11px;color:#888;margin-top:2px}
   .meta{text-align:right;font-size:11px;color:#666;line-height:2}
-  .badge{display:inline-block;background:#f0eeff;color:#6c63ff;border-radius:20px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:0.5px}
+  .badge{display:inline-block;background:#FDE8EC;color:#EE657A;border-radius:20px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:0.5px}
   h2{font-size:22px;font-weight:900;color:#1a1a2e;margin-bottom:4px}
   .subtitle{font-size:12px;color:#888;margin-bottom:6px}
   .section{margin-bottom:24px}
-  .section-title{font-size:10px;font-weight:700;color:#6c63ff;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;padding-bottom:4px;border-bottom:1px solid #f0eeff}
+  .section-title{font-size:10px;font-weight:700;color:#EE657A;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;padding-bottom:4px;border-bottom:1px solid #FDE8EC}
   .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .info-block{background:#f8f8ff;border-radius:8px;padding:12px}
+  .info-block{background:#FAF6F0;border-radius:8px;padding:12px}
   .info-label{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px}
   .info-value{font-size:13px;color:#1a1a2e;font-weight:600}
   table{width:100%;border-collapse:collapse;margin-top:4px}
-  th{text-align:left;padding:8px 10px;background:#f8f8ff;font-size:11px;color:#444;font-weight:700}
+  th{text-align:left;padding:8px 10px;background:#FAF6F0;font-size:11px;color:#444;font-weight:700}
   td{padding:8px 10px;border-bottom:1px solid #f0f0f0;font-size:12px;color:#333}
   .amount{text-align:right;font-weight:600}
-  .total-row td{font-weight:900;font-size:15px;border-top:2px solid #6c63ff;color:#6c63ff;padding-top:12px}
+  .total-row td{font-weight:900;font-size:15px;border-top:2px solid #EE657A;color:#EE657A;padding-top:12px}
   .discount{color:#16a34a}
   .features{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-  .tag{background:#f0eeff;color:#6c63ff;border-radius:20px;padding:3px 10px;font-size:10px;font-weight:600}
+  .tag{background:#FDE8EC;color:#EE657A;border-radius:20px;padding:3px 10px;font-size:10px;font-weight:600}
   .tiers{display:flex;gap:10px}
   .tier{flex:1;border:2px solid #eee;border-radius:10px;padding:12px;text-align:center}
-  .tier.active{border-color:#6c63ff;background:#f8f8ff}
+  .tier.active{border-color:#EE657A;background:#FAF6F0}
   .tier-label{font-size:10px;font-weight:700;text-transform:uppercase;color:#888}
   .tier-price{font-size:16px;font-weight:800;color:#1a1a2e;margin:4px 0}
   .milestone-row td{background:#fafafa}
   .validity{background:#fff8e1;border:1px solid #ffd54f;border-radius:6px;padding:8px 12px;font-size:11px;color:#7c5c00;margin-bottom:20px}
-  .terms-box{background:#f8f8ff;border-radius:8px;padding:14px;font-size:11px;color:#444;line-height:1.8;white-space:pre-wrap}
-  .approval{margin-top:32px;padding-top:20px;border-top:2px solid #6c63ff}
+  .terms-box{background:#FAF6F0;border-radius:8px;padding:14px;font-size:11px;color:#444;line-height:1.8;white-space:pre-wrap}
+  .approval{margin-top:32px;padding-top:20px;border-top:2px solid #EE657A}
   .approval-title{font-size:13px;font-weight:700;color:#1a1a2e;margin-bottom:16px}
   .sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
   .sig-block .sig-line{border-bottom:1px solid #aaa;height:40px;margin-bottom:6px}
   .sig-block .sig-label{font-size:10px;color:#888}
   .footer{margin-top:32px;padding-top:12px;border-top:1px solid #eee;display:flex;justify-content:space-between;font-size:10px;color:#bbb}
-  .scope-box{background:#f8f8ff;border-radius:8px;padding:12px;font-size:12px;white-space:pre-wrap;line-height:1.7;color:#333}
+  .scope-box{background:#FAF6F0;border-radius:8px;padding:12px;font-size:12px;white-space:pre-wrap;line-height:1.7;color:#333}
   .payment-box{background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:12px;font-size:12px;color:#166534}
   @media print{body{padding:20px}@page{margin:1cm}}
 </style>
@@ -349,18 +349,18 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
   return (
     <div>
       {/* Hero */}
-      <div style={{ textAlign: "center", marginBottom: 28, padding: "28px 0", background: "linear-gradient(135deg,#0d1028,#12152e)", borderRadius: 20, border: "1px solid #1e2140" }}>
-        <div style={{ fontSize: 11, color: "#8b9cf4", letterSpacing: 2, textTransform: "uppercase", marginBottom: 8 }}>
+      <div style={{ textAlign: "center", marginBottom: 28, padding: "28px 0", background: "linear-gradient(135deg, #FFF5F7, #FDE8EC)", borderRadius: 20, border: "1px solid rgba(238,101,122,0.2)" }}>
+        <div style={{ fontSize: 11, color: C.accent, letterSpacing: 2, textTransform: "uppercase", marginBottom: 8 }}>
           {answers.projectName || quote.serviceLabel}
         </div>
-        <div style={{ fontSize: 48, fontWeight: 900, background: "linear-gradient(135deg,#a78bfa,#6c63ff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+        <div style={{ fontSize: 48, fontWeight: 900, background: C.accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
           {fmt(quote.total, currency)}
         </div>
-        <div style={{ fontSize: 13, color: "#8b9cf4", marginTop: 8 }}>
+        <div style={{ fontSize: 13, color: C.textSub, marginTop: 8 }}>
           {quote.baseTypeLabel} · {quote.timeline}
         </div>
-        {answers.clientName && <div style={{ fontSize: 12, color: "#6c63ff", marginTop: 4 }}>For: {answers.clientName}{answers.clientCompany ? ` · ${answers.clientCompany}` : ""}</div>}
-        <div style={{ fontSize: 11, color: "#4a5080", marginTop: 4 }}>Valid until {quote.validUntil} · {quoteId}</div>
+        {answers.clientName && <div style={{ fontSize: 12, color: C.accent, marginTop: 4 }}>For: {answers.clientName}{answers.clientCompany ? ` · ${answers.clientCompany}` : ""}</div>}
+        <div style={{ fontSize: 11, color: C.textMuted, marginTop: 4 }}>Valid until {quote.validUntil} · {quoteId}</div>
       </div>
 
       {/* Tiers */}
@@ -369,13 +369,13 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
         <div className="packages-container" style={{ display: "flex", gap: 8 }}>
           {quote.tierComparison.map(tier => (
             <div key={tier.key} style={{
-              flex: 1, background: "#12152e", borderRadius: 12, padding: 14, textAlign: "center",
-              border: `2px solid ${tier.key === "standard" ? tier.color : "#1e2140"}`,
-              boxShadow: tier.key === "standard" ? `0 0 20px ${tier.color}22` : "none",
+              flex: 1, background: C.surfaceHigh, borderRadius: 12, padding: 14, textAlign: "center",
+              border: `2px solid ${tier.key === "standard" ? C.accent : C.surfaceBorder}`,
+              boxShadow: tier.key === "standard" ? `0 0 20px ${C.accentGlow}` : "none",
             }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: tier.color, marginBottom: 5, textTransform: "uppercase" }}>{tier.label}</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#fff" }}>{fmt(tier.total, currency)}</div>
-              <div style={{ fontSize: 10, color: "#4a5080", marginTop: 3 }}>{tier.desc}</div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: tier.key === "standard" ? C.accent : C.textMuted, marginBottom: 5, textTransform: "uppercase" }}>{tier.label}</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: C.text }}>{fmt(tier.total, currency)}</div>
+              <div style={{ fontSize: 10, color: C.textMuted, marginTop: 3 }}>{tier.desc}</div>
             </div>
           ))}
         </div>
@@ -386,11 +386,11 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
         <CardTitle>Price Breakdown</CardTitle>
         <PriceRow label={`Base — ${quote.baseTypeLabel}`} value={fmt(quote.basePrice, currency)} />
         {quote.pagesCost > 0 && <PriceRow label="Pages" value={`+${fmt(quote.pagesCost, currency)}`} />}
-        {quote.selectedAddons.map((a, i) => <PriceRow key={i} label={`${a.icon} ${a.label}`} value={`+${fmt(a.cost, currency)}`} color="#a78bfa" />)}
-        {quote.lineItemTotal > 0 && <PriceRow label="Line items" value={`+${fmt(quote.lineItemTotal, currency)}`} color="#a78bfa" />}
+        {quote.selectedAddons.map((a, i) => <PriceRow key={i} label={`${a.icon} ${a.label}`} value={`+${fmt(a.cost, currency)}`} color={C.accent} />)}
+        {quote.lineItemTotal > 0 && <PriceRow label="Line items" value={`+${fmt(quote.lineItemTotal, currency)}`} color={C.accent} />}
         <Divider style={{ margin: "10px 0" }} />
         <PriceRow label="Subtotal" value={fmt(quote.subtotal, currency)} bold />
-        {quote.discount > 0 && <PriceRow label={`Discount (${quote.discountPct}%)`} value={`−${fmt(quote.discount, currency)}`} color="#34d399" />}
+        {quote.discount > 0 && <PriceRow label={`Discount (${quote.discountPct}%)`} value={`−${fmt(quote.discount, currency)}`} color={C.success} />}
         {quote.gst > 0 && <PriceRow label="GST (18%)" value={`+${fmt(quote.gst, currency)}`} />}
         <Divider style={{ margin: "10px 0" }} />
         <PriceRow label="Total" value={fmt(quote.total, currency)} bold big />
@@ -400,13 +400,13 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
       <Card style={{ marginBottom: 16 }}>
         <CardTitle>Payment Schedule</CardTitle>
         <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <div style={{ background: "#12152e", borderRadius: 10, padding: 14, textAlign: "center", border: "1px solid #34d39933" }}>
-            <div style={{ fontSize: 11, color: "#34d399", marginBottom: 4 }}>Advance ({quote.advancePct}%)</div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: "#34d399" }}>{fmt(quote.advanceAmount, currency)}</div>
+          <div style={{ background: C.surfaceHigh, borderRadius: 10, padding: 14, textAlign: "center", border: `1px solid ${C.successGlow}` }}>
+            <div style={{ fontSize: 11, color: C.success, marginBottom: 4 }}>Advance ({quote.advancePct}%)</div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: C.success }}>{fmt(quote.advanceAmount, currency)}</div>
           </div>
-          <div style={{ background: "#12152e", borderRadius: 10, padding: 14, textAlign: "center", border: "1px solid #a78bfa33" }}>
-            <div style={{ fontSize: 11, color: "#a78bfa", marginBottom: 4 }}>On Delivery ({100 - quote.advancePct}%)</div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: "#a78bfa" }}>{fmt(quote.remainingAmount, currency)}</div>
+          <div style={{ background: C.surfaceHigh, borderRadius: 10, padding: 14, textAlign: "center", border: `1px solid ${C.accentGlow}` }}>
+            <div style={{ fontSize: 11, color: C.accent, marginBottom: 4 }}>On Delivery ({100 - quote.advancePct}%)</div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: C.accent }}>{fmt(quote.remainingAmount, currency)}</div>
           </div>
         </div>
       </Card>
@@ -416,41 +416,42 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
         <Card style={{ marginBottom: 16 }}>
           <CardTitle>Milestones</CardTitle>
           {answers.milestones.map((m, i) => (
-            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: i < answers.milestones.length - 1 ? "1px solid #1e2140" : "none" }}>
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: i < answers.milestones.length - 1 ? `1px solid ${C.surfaceBorder}` : "none" }}>
               <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: "#fff" }}>{m.name || `Milestone ${i + 1}`}</div>
-                {m.date && <div style={{ fontSize: 11, color: "#4a5080" }}>{m.date}</div>}
+                <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{m.name || `Milestone ${i + 1}`}</div>
+                {m.date && <div style={{ fontSize: 11, color: C.textMuted }}>{m.date}</div>}
               </div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "#a78bfa" }}>{m.amount ? fmt(parseFloat(m.amount), currency) : "—"}</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: C.accent }}>{m.amount ? fmt(parseFloat(m.amount), currency) : "—"}</div>
             </div>
           ))}
         </Card>
       )}
 
-      <div style={{ fontSize: 11, color: "#4a5080", textAlign: "center", marginBottom: 20 }}>
+      <div style={{ fontSize: 11, color: C.textMuted, textAlign: "center", marginBottom: 20 }}>
         Estimate valid 30 days · Final pricing subject to detailed scope
       </div>
 
       {/* Primary action */}
       <button onClick={handlePDF} style={{
         width: "100%", padding: 15, borderRadius: 12, border: "none",
-        background: "linear-gradient(135deg,#6c63ff,#a78bfa)", color: "#fff",
+        background: C.accentGrad, color: "#fff",
         fontSize: 15, fontWeight: 700, cursor: "pointer", marginBottom: 10, fontFamily: "inherit",
+        boxShadow: `0 4px 16px ${C.accentGlow}`,
       }}>⬇ Download PDF</button>
 
       {/* Share link — client portal */}
       <button onClick={handleShareLink} style={{
         width: "100%", padding: 13, borderRadius: 12, marginBottom: 10,
-        border: `1.5px solid ${linkCopied ? "#34d399" : "#6c63ff"}`,
-        background: linkCopied ? "#0d2e1f" : "#0d1028",
-        color: linkCopied ? "#34d399" : "#a78bfa",
+        border: `1.5px solid ${linkCopied ? C.success : C.accent}`,
+        background: linkCopied ? "rgba(16,185,129,0.08)" : C.surface,
+        color: linkCopied ? C.success : C.accent,
         fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
         transition: "all 0.2s",
       }}>
         {linkCopied ? "✓ Link copied! Send it to your client" : "🔗 Share Client Portal Link"}
       </button>
       {linkCopied && (
-        <div style={{ fontSize: 11, color: "#4a5080", textAlign: "center", marginBottom: 10, marginTop: -6 }}>
+        <div style={{ fontSize: 11, color: C.textMuted, textAlign: "center", marginBottom: 10, marginTop: -6 }}>
           Client opens the link → sees the quote → clicks Accept or Reject
         </div>
       )}
@@ -458,8 +459,8 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
       <div className="grid-2-col button-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
         <Btn onClick={handleWhatsApp} variant="ghost" style={{ border: "1.5px solid #25D366", color: "#25D366", padding: 13, width: "100%" }}>💬 WhatsApp</Btn>
         <Btn onClick={handleEmail} variant="ghost" style={{ padding: 13, width: "100%" }}>📧 Email</Btn>
-        <Btn onClick={handleCopy} variant="ghost" style={{ color: copied ? "#34d399" : "#8b9cf4", padding: 13, width: "100%" }}>{copied ? "✓ Copied!" : "📋 Copy Text"}</Btn>
-        <Btn onClick={handleSave} variant="ghost" style={{ color: saved ? "#34d399" : "#8b9cf4", padding: 13, width: "100%" }}>{saved ? "✓ Saved!" : "🕒 Save"}</Btn>
+        <Btn onClick={handleCopy} variant="ghost" style={{ color: copied ? C.success : C.textSub, padding: 13, width: "100%" }}>{copied ? "✓ Copied!" : "📋 Copy Text"}</Btn>
+        <Btn onClick={handleSave} variant="ghost" style={{ color: saved ? C.success : C.textSub, padding: 13, width: "100%" }}>{saved ? "✓ Saved!" : "🕒 Save"}</Btn>
       </div>
 
       <Btn onClick={onNew} variant="outline" style={{ width: "100%", padding: 13 }}>+ New Quote</Btn>

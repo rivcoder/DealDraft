@@ -17,7 +17,7 @@ function FullPageWrapper({ children }) {
       {/* Glow */}
       <div style={{
         position: "absolute", width: 500, height: 500, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(124,58,237,0.1) 0%, transparent 70%)",
+        background: "radial-gradient(circle, rgba(238,101,122,0.12) 0%, transparent 70%)",
         top: "50%", left: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none",
       }} />
       <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 340, display: "flex", flexDirection: "column", alignItems: "center" }}>
@@ -38,9 +38,9 @@ function PINDots({ length, filled, shake }) {
         <div key={i} style={{
           width: 14, height: 14, borderRadius: "50%",
           background: i < filled
-            ? "linear-gradient(135deg, #7c3aed, #a855f7)"
+            ? C.accentGrad
             : "transparent",
-          border: `2px solid ${i < filled ? C.accent : "rgba(255,255,255,0.15)"}`,
+          border: `2px solid ${i < filled ? C.accent : C.surfaceBorderHover}`,
           transition: "all 0.15s",
           boxShadow: i < filled ? `0 0 10px ${C.accentGlow}` : "none",
         }} />
@@ -104,9 +104,9 @@ export function CreatePIN({ onDone }) {
       {/* Logo */}
       <div style={{
         width: 56, height: 56, borderRadius: 14, marginBottom: 28,
-        background: "linear-gradient(135deg, #7c3aed, #a855f7)",
+        background: C.accentGrad,
         display: "flex", alignItems: "center", justifyContent: "center",
-        boxShadow: "0 0 30px rgba(124,58,237,0.4)",
+        boxShadow: `0 0 30px ${C.accentGlow}`,
       }}>
         <img src={logo} alt="QuoteGen" style={{ width: 34, objectFit: "contain" }} />
       </div>
@@ -132,7 +132,7 @@ export function CreatePIN({ onDone }) {
       <button onClick={onDone} style={{
         marginTop: 24, background: "transparent", border: "none",
         color: C.textMuted, fontSize: 13, cursor: "pointer", fontFamily: ff,
-        textDecoration: "underline", textDecorationColor: "rgba(255,255,255,0.1)",
+        textDecoration: "underline", textDecorationColor: C.surfaceBorderHover,
       }}>
         Skip for now
       </button>
@@ -170,9 +170,9 @@ export function EnterPIN({ onSuccess }) {
     <FullPageWrapper>
       <div style={{
         width: 56, height: 56, borderRadius: 14, marginBottom: 28,
-        background: "linear-gradient(135deg, #7c3aed, #a855f7)",
+        background: C.accentGrad,
         display: "flex", alignItems: "center", justifyContent: "center",
-        boxShadow: "0 0 30px rgba(124,58,237,0.4)",
+        boxShadow: `0 0 30px ${C.accentGlow}`,
       }}>
         <img src={logo} alt="QuoteGen" style={{ width: 34, objectFit: "contain" }} />
       </div>

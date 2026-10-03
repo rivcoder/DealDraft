@@ -27,13 +27,13 @@ export default function Splash({ onDone }) {
       {/* Animated background orbs */}
       <div style={{
         position: "absolute", width: 700, height: 700, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(124,58,237,0.12) 0%, transparent 65%)",
+        background: "radial-gradient(circle, rgba(238,101,122,0.15) 0%, transparent 65%)",
         top: "50%", left: "50%", transform: "translate(-50%, -50%)",
         animation: "none",
       }} />
       <div style={{
         position: "absolute", width: 400, height: 400, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(168,85,247,0.06) 0%, transparent 65%)",
+        background: "radial-gradient(circle, rgba(251,146,60,0.08) 0%, transparent 65%)",
         top: "30%", right: "20%",
       }} />
 
@@ -47,9 +47,9 @@ export default function Splash({ onDone }) {
         {/* Logo container with glow */}
         <div style={{
           width: 80, height: 80, borderRadius: 20,
-          background: "linear-gradient(135deg, #7c3aed, #a855f7)",
+          background: C.accentGrad,
           display: "flex", alignItems: "center", justifyContent: "center",
-          boxShadow: "0 0 60px rgba(124,58,237,0.4), 0 20px 40px rgba(0,0,0,0.4)",
+          boxShadow: `0 0 60px ${C.accentGlow}, 0 20px 40px rgba(30,30,36,0.1)`,
           marginBottom: 28,
         }}>
           <img src={logo} alt="QuoteGen" style={{ width: 46, height: 46, objectFit: "contain" }} />
@@ -63,7 +63,7 @@ export default function Splash({ onDone }) {
         }}>
           <div style={{
             fontSize: 32, fontWeight: 800, letterSpacing: -1,
-            background: "linear-gradient(135deg, #f8fafc 0%, #94a3b8 100%)",
+            background: "linear-gradient(135deg, #1E1E24 0%, #5C5B66 100%)",
             WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
             backgroundClip: "text", marginBottom: 8,
           }}>
@@ -84,13 +84,13 @@ export default function Splash({ onDone }) {
         display: "flex", flexDirection: "column", alignItems: "center", gap: 12,
         opacity: phase >= 2 ? 1 : 0, transition: "opacity 0.4s ease",
       }}>
-        <div style={{ width: 48, height: 2, background: "rgba(255,255,255,0.06)", borderRadius: 99, overflow: "hidden" }}>
+        <div style={{ width: 48, height: 2, background: C.surfaceBorder, borderRadius: 99, overflow: "hidden" }}>
           <div style={{
             height: "100%", borderRadius: 99,
-            background: "linear-gradient(90deg, #7c3aed, #a855f7)",
+            background: C.accentGrad,
             width: phase >= 2 ? "100%" : "0%",
             transition: "width 1.4s cubic-bezier(0.4, 0, 0.2, 1)",
-            boxShadow: "0 0 8px rgba(124,58,237,0.6)",
+            boxShadow: `0 0 8px ${C.accentGlow}`,
           }} />
         </div>
       </div>

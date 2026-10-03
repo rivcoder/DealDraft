@@ -144,7 +144,7 @@ export const TIMELINE = {
 
 export const TIERS = {
   basic: { label: "Basic Tier", multiplier: 0.85, desc: "Essential features", color: "#64748b" },
-  standard: { label: "Standard Tier", multiplier: 1.0, desc: "Fully featured package", color: "#6c63ff" },
+  standard: { label: "Standard Tier", multiplier: 1.0, desc: "Fully featured package", color: "#EE657A" },
   premium: { label: "Premium Tier", multiplier: 1.35, desc: "High-end specs & support", color: "#f59e0b" },
 };
 
