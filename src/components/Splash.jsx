@@ -32,11 +32,12 @@ export default function Splash({ onDone }) {
       }}>
         <div style={{
           width: 72, height: 72, borderRadius: 16,
-          overflow: "hidden",
+          background: "#FFFFFF", border: `1px solid ${C.surfaceBorder}`,
+          overflow: "hidden", padding: 6,
           display: "flex", alignItems: "center", justifyContent: "center",
           marginBottom: 22,
         }}>
-          <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
         </div>
 
         <div style={{

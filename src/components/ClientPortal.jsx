@@ -52,7 +52,7 @@ export default function ClientPortal() {
   if (error) return (
     <div style={center}>
       <div style={logoBadge}>
-        <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
       </div>
       <div style={{ fontSize: 16, fontWeight: 600, color: C.danger, marginBottom: 6 }}>Invalid quote link</div>
       <div style={{ fontSize: 13, color: C.textMuted, textAlign: "center" }}>This link appears broken or expired. Ask your provider to resend it.</div>
@@ -84,7 +84,7 @@ export default function ClientPortal() {
   if (submitted) return (
     <div style={center}>
       <div style={logoBadge}>
-        <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
       </div>
       <div style={{
         width: 48, height: 48, borderRadius: "50%", marginBottom: 16,
@@ -127,8 +127,8 @@ export default function ClientPortal() {
           {profile?.logo
             ? <img src={profile.logo} alt="logo" style={{ width: 30, height: 30, objectFit: "contain", borderRadius: 6 }} />
             : (
-              <div style={{ width: 30, height: 30, borderRadius: 7, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              <div style={{ width: 30, height: 30, borderRadius: 7, background: "#FFFFFF", border: `1px solid ${C.surfaceBorder}`, overflow: "hidden", padding: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
               </div>
             )
           }
@@ -350,7 +350,9 @@ const center = {
   padding: 24,
 };
 const logoBadge = {
-  width: 52, height: 52, borderRadius: 12, overflow: "hidden",
+  width: 52, height: 52, borderRadius: 12,
+  background: "#FFFFFF", border: `1px solid ${C.surfaceBorder}`,
+  overflow: "hidden", padding: 4,
   display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 18,
 };
 const acceptBtn = {

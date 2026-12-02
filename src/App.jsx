@@ -312,9 +312,11 @@ export default function App() {
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <div style={{
                 width: 30, height: 30, borderRadius: 7,
+                background: "#FFFFFF", border: `1px solid ${C.surfaceBorder}`,
                 overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
+                padding: 2,
               }}>
-                <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
               </div>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: C.text, letterSpacing: -0.3 }}>DealDraft</div>
@@ -494,9 +496,11 @@ export default function App() {
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
               <div style={{
                 width: 28, height: 28, borderRadius: 7,
+                background: "#FFFFFF", border: `1px solid ${C.surfaceBorder}`,
                 overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
+                padding: 2,
               }}>
-                <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
               </div>
               <span style={{ fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: -0.3 }}>DealDraft</span>
             </div>

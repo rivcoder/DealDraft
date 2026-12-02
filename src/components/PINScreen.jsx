@@ -42,10 +42,11 @@ function LogoBadge() {
   return (
     <div style={{
       width: 52, height: 52, borderRadius: 12, marginBottom: 20,
-      overflow: "hidden",
+      background: "#FFFFFF", border: `1px solid ${C.surfaceBorder}`,
+      overflow: "hidden", padding: 4,
       display: "flex", alignItems: "center", justifyContent: "center",
     }}>
-      <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
     </div>
   );
 }
