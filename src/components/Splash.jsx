@@ -8,10 +8,10 @@ export default function Splash({ onDone }) {
   const [phase, setPhase] = useState(0); // 0=hidden, 1=logo, 2=text, 3=fadeout
 
   useEffect(() => {
-    const t1 = setTimeout(() => setPhase(1), 100);
-    const t2 = setTimeout(() => setPhase(2), 500);
-    const t3 = setTimeout(() => setPhase(3), 2000);
-    const t4 = setTimeout(() => onDone(), 2600);
+    const t1 = setTimeout(() => setPhase(1), 80);
+    const t2 = setTimeout(() => setPhase(2), 400);
+    const t3 = setTimeout(() => setPhase(3), 1700);
+    const t4 = setTimeout(() => onDone(), 2200);
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
   }, [onDone]);
 
@@ -22,75 +22,55 @@ export default function Splash({ onDone }) {
       alignItems: "center", justifyContent: "center",
       fontFamily: ff, overflow: "hidden",
       opacity: phase === 3 ? 0 : 1,
-      transition: "opacity 0.55s ease",
+      transition: "opacity 0.45s ease",
     }}>
-      {/* Animated background orbs */}
-      <div style={{
-        position: "absolute", width: 700, height: 700, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(238,101,122,0.15) 0%, transparent 65%)",
-        top: "50%", left: "50%", transform: "translate(-50%, -50%)",
-        animation: "none",
-      }} />
-      <div style={{
-        position: "absolute", width: 400, height: 400, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(251,146,60,0.08) 0%, transparent 65%)",
-        top: "30%", right: "20%",
-      }} />
-
-      {/* Logo */}
       <div style={{
         opacity: phase >= 1 ? 1 : 0,
-        transform: phase >= 1 ? "scale(1) translateY(0)" : "scale(0.8) translateY(20px)",
-        transition: "all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)",
-        display: "flex", flexDirection: "column", alignItems: "center", gap: 0,
+        transform: phase >= 1 ? "scale(1) translateY(0)" : "scale(0.92) translateY(12px)",
+        transition: "all 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
+        display: "flex", flexDirection: "column", alignItems: "center",
       }}>
-        {/* Logo container with glow */}
         <div style={{
-          width: 80, height: 80, borderRadius: 20,
-          background: C.accentGrad,
+          width: 72, height: 72, borderRadius: 16,
+          overflow: "hidden",
           display: "flex", alignItems: "center", justifyContent: "center",
-          boxShadow: `0 0 60px ${C.accentGlow}, 0 20px 40px rgba(30,30,36,0.1)`,
-          marginBottom: 28,
+          marginBottom: 22,
         }}>
-          <img src={logo} alt="QuoteGen" style={{ width: 46, height: 46, objectFit: "contain" }} />
+          <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </div>
 
         <div style={{
           opacity: phase >= 2 ? 1 : 0,
-          transform: phase >= 2 ? "translateY(0)" : "translateY(10px)",
-          transition: "all 0.5s ease 0.1s",
+          transform: phase >= 2 ? "translateY(0)" : "translateY(8px)",
+          transition: "all 0.45s ease 0.08s",
           textAlign: "center",
         }}>
           <div style={{
-            fontSize: 32, fontWeight: 800, letterSpacing: -1,
-            background: "linear-gradient(135deg, #1E1E24 0%, #5C5B66 100%)",
-            WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-            backgroundClip: "text", marginBottom: 8,
+            fontSize: 30, fontWeight: 800, letterSpacing: -0.9,
+            color: C.text, marginBottom: 6,
           }}>
-            QuoteGen
+            DealDraft
           </div>
           <div style={{
-            fontSize: 12, color: C.textMuted,
-            letterSpacing: 3, textTransform: "uppercase", fontWeight: 500,
+            fontSize: 11.5, color: C.textMuted,
+            letterSpacing: 2.5, textTransform: "uppercase", fontWeight: 600,
           }}>
-            Professional Billing
+            Quotations & Proposals
           </div>
         </div>
       </div>
 
-      {/* Loading bar */}
       <div style={{
         position: "absolute", bottom: 48,
-        display: "flex", flexDirection: "column", alignItems: "center", gap: 12,
-        opacity: phase >= 2 ? 1 : 0, transition: "opacity 0.4s ease",
+        display: "flex", flexDirection: "column", alignItems: "center",
+        opacity: phase >= 2 ? 1 : 0, transition: "opacity 0.35s ease",
       }}>
-        <div style={{ width: 48, height: 2, background: C.surfaceBorder, borderRadius: 99, overflow: "hidden" }}>
+        <div style={{ width: 56, height: 3, background: C.surfaceBorder, borderRadius: 99, overflow: "hidden" }}>
           <div style={{
             height: "100%", borderRadius: 99,
-            background: C.accentGrad,
+            background: C.accent,
             width: phase >= 2 ? "100%" : "0%",
-            transition: "width 1.4s cubic-bezier(0.4, 0, 0.2, 1)",
-            boxShadow: `0 0 8px ${C.accentGlow}`,
+            transition: "width 1.2s cubic-bezier(0.4, 0, 0.2, 1)",
           }} />
         </div>
       </div>

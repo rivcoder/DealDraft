@@ -1,4 +1,4 @@
-import { SectionTitle, TextInput, Card, C } from "../components/UI";
+import { SectionTitle, TextInput, Card, CardTitle, C } from "../components/UI";
 import { validateEmail, validatePhone } from "../utils/calculate";
 import { MODE_NAV_LABELS } from "../data/pricingLoader";
 
@@ -15,10 +15,8 @@ export default function ClientInfo({ answers, setAnswers }) {
     <div>
       <SectionTitle sub="Who is this quote for?">{navInfo.client}</SectionTitle>
 
-      <Card style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: C.accentLight, marginBottom: 14, letterSpacing: 1, textTransform: "uppercase" }}>
-          Client Details
-        </div>
+      <Card style={{ marginBottom: 14 }}>
+        <CardTitle>Client Details</CardTitle>
         <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
           <TextInput
             label="Client Name" value={answers.clientName || ""}
@@ -41,8 +39,8 @@ export default function ClientInfo({ answers, setAnswers }) {
         </div>
       </Card>
 
-      <div style={{ fontSize: 12, color: C.textMuted, padding: "10px 14px", background: C.surfaceHigh, borderRadius: 10, border: `1px solid ${C.surfaceBorder}`, display: "flex", alignItems: "center", gap: 8 }}>
-        <span>💡</span><span>All fields are optional — only filled fields appear on the PDF.</span>
+      <div style={{ fontSize: 12, color: C.textMuted, padding: "10px 14px", background: C.surfaceHigh, borderRadius: 8, border: `1px solid ${C.surfaceBorder}` }}>
+        All fields are optional — only filled fields appear on the PDF.
       </div>
     </div>
   );

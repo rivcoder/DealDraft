@@ -16,12 +16,12 @@ function MilestoneRow({ milestone, index, onChange, onDelete, mode }) {
   const set = (k, v) => onChange(index, { ...milestone, [k]: v });
   const ph = MILESTONE_PLACEHOLDERS[mode] || MILESTONE_PLACEHOLDERS.freelancer;
   return (
-    <div style={{ background: C.surfaceHigh, borderRadius: 12, padding: 14, border: `1px solid ${C.surfaceBorder}`, marginBottom: 10 }}>
+    <div style={{ background: C.surface, borderRadius: 10, padding: 16, border: `1px solid ${C.surfaceBorder}`, marginBottom: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: C.accent }}>Milestone {index + 1}</div>
-        <button onClick={() => onDelete(index)} style={{
-          background: "transparent", border: `1px solid ${C.danger}`, color: C.danger,
-          borderRadius: 8, padding: "4px 10px", cursor: "pointer", fontFamily: "inherit", fontSize: 11,
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: C.text }}>Milestone {index + 1}</div>
+        <button type="button" onClick={() => onDelete(index)} style={{
+          background: C.surface, border: `1px solid rgba(220,38,38,0.3)`, color: C.danger,
+          borderRadius: 6, padding: "4px 10px", cursor: "pointer", fontFamily: "inherit", fontSize: 11.5, fontWeight: 600,
         }}>✕ Remove</button>
       </div>
       <div className="milestone-input-grid" style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 10 }}>

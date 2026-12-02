@@ -87,13 +87,12 @@ export default function Templates({ answers, setAnswers, onLoad }) {
             {templates.map((t) => (
               <div key={t.name} style={{
                 display: "flex", alignItems: "center", gap: 12,
-                background: C.surfaceHigh, borderRadius: 12, padding: "12px 16px",
+                background: C.base, borderRadius: 8, padding: "12px 14px",
                 border: `1px solid ${C.surfaceBorder}`,
               }}>
-                <div style={{ fontSize: 22 }}>📋</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 2 }}>{t.name}</div>
-                  <div style={{ fontSize: 11, color: C.textMuted }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 2 }}>{t.name}</div>
+                  <div style={{ fontSize: 11.5, color: C.textMuted }}>
                     {t.answers?.service ? t.answers.service.charAt(0).toUpperCase() + t.answers.service.slice(1) : "—"}
                     {" · "}Saved {formatDate(t.savedAt)}
                   </div>

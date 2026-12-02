@@ -41,28 +41,28 @@ export default function PaymentTerms({ answers, setAnswers }) {
           <div className="grid-2-col" style={{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             {/* Advance */}
             <div style={{
-              background: "rgba(34,197,94,0.06)",
-              borderRadius: 12, padding: 16,
-              border: "1px solid rgba(34,197,94,0.15)", textAlign: "center",
+              background: C.base,
+              borderRadius: 8, padding: 14,
+              border: `1px solid ${C.surfaceBorder}`, textAlign: "center",
             }}>
-              <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.8 }}>
+              <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.6 }}>
                 Advance ({advancePct}%)
               </div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: C.success, letterSpacing: -0.5 }}>
+              <div style={{ fontSize: 20, fontWeight: 700, color: C.success, letterSpacing: -0.4, fontVariantNumeric: "tabular-nums" }}>
                 {fmt(advanceAmt, currency)}
               </div>
               <div style={{ fontSize: 11, color: C.textMuted, marginTop: 4 }}>Due before work starts</div>
             </div>
             {/* Remaining */}
             <div style={{
-              background: "rgba(124,58,237,0.06)",
-              borderRadius: 12, padding: 16,
-              border: "1px solid rgba(124,58,237,0.15)", textAlign: "center",
+              background: C.base,
+              borderRadius: 8, padding: 14,
+              border: `1px solid ${C.surfaceBorder}`, textAlign: "center",
             }}>
-              <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.8 }}>
+              <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.6 }}>
                 Remaining ({100 - advancePct}%)
               </div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: C.accentLight, letterSpacing: -0.5 }}>
+              <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: -0.4, fontVariantNumeric: "tabular-nums" }}>
                 {fmt(remainAmt, currency)}
               </div>
               <div style={{ fontSize: 11, color: C.textMuted, marginTop: 4 }}>Due on delivery</div>

@@ -1,4 +1,4 @@
-import { SectionTitle, TextInput, TextArea, SelectInput, CheckboxGroup, Card, Divider, C } from "../components/UI";
+import { SectionTitle, TextInput, TextArea, SelectInput, CheckboxGroup, Card, CardTitle } from "../components/UI";
 import { MODE_NAV_LABELS } from "../data/pricingLoader";
 
 const MODE_CATEGORIES = {
@@ -168,8 +168,8 @@ export default function ProjectDetails({ answers, setAnswers }) {
       <SectionTitle sub={navInfo.projectSub}>{navInfo.project}</SectionTitle>
 
       {/* Basic Info */}
-      <Card style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: C.accentLight, marginBottom: 14, letterSpacing: 1, textTransform: "uppercase" }}>Basic Info</div>
+      <Card style={{ marginBottom: 14 }}>
+        <CardTitle>Basic Info</CardTitle>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <TextInput
             label="Project Name" value={answers.projectName || ""}
@@ -189,8 +189,8 @@ export default function ProjectDetails({ answers, setAnswers }) {
       </Card>
 
       {/* Dates */}
-      <Card style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: C.accentLight, marginBottom: 14, letterSpacing: 1, textTransform: "uppercase" }}>Timeline</div>
+      <Card style={{ marginBottom: 14 }}>
+        <CardTitle>Timeline</CardTitle>
         <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
           <TextInput
             label="Start Date" value={answers.startDate || ""}
@@ -204,10 +204,10 @@ export default function ProjectDetails({ answers, setAnswers }) {
       </Card>
 
       {/* Platform / Medium */}
-      <Card style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: C.accentLight, marginBottom: 14, letterSpacing: 1, textTransform: "uppercase" }}>
+      <Card style={{ marginBottom: 14 }}>
+        <CardTitle>
           {mode === "business" || mode === "consultant" ? "Delivery Format" : mode === "contractor" ? "Execution Location" : mode === "product" ? "Delivery / Distribution Channel" : "Target Platform"}
-        </div>
+        </CardTitle>
         <CheckboxGroup
           options={platformOptions}
           selected={answers.platforms || []}
@@ -216,8 +216,8 @@ export default function ProjectDetails({ answers, setAnswers }) {
       </Card>
 
       {/* Scope */}
-      <Card style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: C.accentLight, marginBottom: 14, letterSpacing: 1, textTransform: "uppercase" }}>Scope of Work</div>
+      <Card style={{ marginBottom: 14 }}>
+        <CardTitle>Scope of Work</CardTitle>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <TextArea
             label={ph.includedLabel} value={answers.scopeIncluded || ""}

@@ -5,12 +5,12 @@ import { C } from "./UI";
 const ff = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 const MODES = [
-  { id: "freelancer", icon: "🧑‍💻", title: "Freelancer",        desc: "Solo dev, designer, writer",         tags: ["Web Dev", "Design", "Content"] },
-  { id: "agency",     icon: "🏢",   title: "Agency / Studio",   desc: "Small team or creative studio",      tags: ["Digital Agency", "Dev Shop"] },
-  { id: "business",   icon: "👔",   title: "Consultant",         desc: "Coach, trainer, consultant",         tags: ["Consulting", "Coaching"] },
-  { id: "contractor", icon: "🏗",   title: "Contractor",         desc: "Construction, interior, civil",      tags: ["Construction", "Interior"] },
-  { id: "product",    icon: "🛒",   title: "Product Seller",     desc: "Physical or digital goods",          tags: ["E-commerce", "Wholesale"] },
-  { id: "custom",     icon: "✏️",   title: "Custom",             desc: "Start from scratch your way",        tags: ["Any industry"] },
+  { id: "freelancer", icon: "🧑‍💻", title: "Freelancer",      desc: "Solo dev, designer, writer",   tags: ["Web Dev", "Design", "Content"] },
+  { id: "agency",     icon: "🏢",   title: "Agency / Studio", desc: "Small team or creative studio",tags: ["Digital Agency", "Dev Shop"] },
+  { id: "business",   icon: "👔",   title: "Consultant",      desc: "Coach, trainer, consultant",   tags: ["Consulting", "Coaching"] },
+  { id: "contractor", icon: "🏗",   title: "Contractor",      desc: "Construction, interior, civil",tags: ["Construction", "Interior"] },
+  { id: "product",    icon: "🛒",   title: "Product Seller",  desc: "Physical or digital goods",    tags: ["E-commerce", "Wholesale"] },
+  { id: "custom",     icon: "✏️",   title: "Custom",          desc: "Start from scratch your way",  tags: ["Any industry"] },
 ];
 
 export default function ModeSelector({ onSelect }) {
@@ -22,78 +22,59 @@ export default function ModeSelector({ onSelect }) {
       minHeight: "100vh", background: C.base,
       fontFamily: ff, display: "flex",
       flexDirection: "column", alignItems: "center",
-      justifyContent: "center", padding: "40px 24px",
-      position: "relative", overflow: "hidden",
+      justifyContent: "center", padding: "32px 16px",
     }}>
-      {/* Ambient blobs */}
-      <div style={{
-        position: "fixed", width: 600, height: 600, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(238,101,122,0.12) 0%, transparent 65%)",
-        top: "40%", left: "50%", transform: "translate(-50%, -50%)",
-        pointerEvents: "none",
-      }} />
-
       {/* Header */}
-      <div style={{ textAlign: "center", marginBottom: 40, position: "relative", zIndex: 1 }}>
+      <div style={{ textAlign: "center", marginBottom: 32 }}>
         <div style={{
-          width: 52, height: 52, borderRadius: 14, margin: "0 auto 20px",
-          background: C.accentGrad,
+          width: 48, height: 48, borderRadius: 12, margin: "0 auto 16px",
+          overflow: "hidden",
           display: "flex", alignItems: "center", justifyContent: "center",
-          boxShadow: `0 0 28px ${C.accentGlow}`,
         }}>
-          <img src={logo} alt="QuoteGen" style={{ width: 30, objectFit: "contain" }} />
+          <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </div>
 
-        <div style={{
-          fontSize: 28, fontWeight: 800, letterSpacing: -0.8, marginBottom: 10,
-          background: "linear-gradient(135deg, #1E1E24 0%, #5C5B66 100%)",
-          WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
+        <h1 style={{
+          fontSize: 26, fontWeight: 800, letterSpacing: -0.7, marginBottom: 8,
+          color: C.text,
         }}>
-          Who are you?
-        </div>
-        <div style={{ fontSize: 14, color: C.textMuted, maxWidth: 380, lineHeight: 1.6 }}>
-          QuoteGen will tailor pricing, services, and PDFs to match your type of work.
-        </div>
+          Choose your workspace
+        </h1>
+        <p style={{ fontSize: 13.5, color: C.textMuted, maxWidth: 380, lineHeight: 1.55, margin: "0 auto" }}>
+          DealDraft adapts services, pricing structure, and PDF templates to your line of work.
+        </p>
       </div>
 
       {/* Mode grid */}
       <div className="mode-grid" style={{
         display: "grid", gridTemplateColumns: "repeat(3, 1fr)",
-        gap: 10, maxWidth: 700, width: "100%", marginBottom: 28,
-        position: "relative", zIndex: 1,
+        gap: 10, maxWidth: 700, width: "100%", marginBottom: 24,
       }}>
         {MODES.map(m => {
           const isSelected = selected === m.id;
           const isHover    = hovering === m.id;
           return (
             <button
+              type="button"
               key={m.id}
               onClick={() => setSelected(m.id)}
               onMouseEnter={() => setHovering(m.id)}
               onMouseLeave={() => setHovering(null)}
               style={{
-                background: isSelected
-                  ? "rgba(238,101,122,0.12)"
-                  : isHover ? C.surfaceHigh : C.surface,
-                border: `1px solid ${isSelected
-                  ? "rgba(238,101,122,0.45)"
-                  : isHover ? C.surfaceBorderHover : C.surfaceBorder}`,
-                borderRadius: 12, padding: "18px 14px",
+                background: isSelected ? C.surfaceHigh : C.surface,
+                border: `1.5px solid ${isSelected ? C.accent : isHover ? C.surfaceBorderHover : C.surfaceBorder}`,
+                borderRadius: 10, padding: "16px 14px",
                 cursor: "pointer", textAlign: "left",
-                fontFamily: ff, transition: "all 0.18s",
-                boxShadow: isSelected
-                  ? `0 0 0 1px rgba(238,101,122,0.2), 0 8px 24px rgba(238,101,122,0.12)`
-                  : isHover ? "0 4px 16px rgba(30,30,36,0.06)" : "none",
+                fontFamily: ff, transition: "border-color 0.15s, background 0.15s",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-                <span style={{ fontSize: 24 }}>{m.icon}</span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+                <span style={{ fontSize: 22 }}>{m.icon}</span>
                 {isSelected && (
                   <div style={{
-                    width: 20, height: 20, borderRadius: "50%",
-                    background: C.accentGrad,
+                    width: 18, height: 18, borderRadius: "50%",
+                    background: C.accent,
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    boxShadow: `0 0 10px ${C.accentGlow}`,
                   }}>
                     <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
                       <path d="M1 3.5l2.5 2.5L8 1" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -101,21 +82,20 @@ export default function ModeSelector({ onSelect }) {
                   </div>
                 )}
               </div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: isSelected ? C.accentLight : C.text, marginBottom: 4 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 4 }}>
                 {m.title}
               </div>
-              <div style={{ fontSize: 12, color: C.textMuted, marginBottom: 10, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 12, color: C.textMuted, marginBottom: 10, lineHeight: 1.45 }}>
                 {m.desc}
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
                 {m.tags.map(t => (
                   <span key={t} style={{
-                    fontSize: 10, fontWeight: 600,
-                    background: isSelected ? "rgba(238,101,122,0.15)" : C.surfaceHigh,
-                    color: isSelected ? C.accentLight : C.textMuted,
+                    fontSize: 10.5, fontWeight: 500,
+                    background: isSelected ? "#FFFFFF" : C.base,
+                    color: C.textSub,
                     borderRadius: 5, padding: "2px 7px",
-                    border: `1px solid ${isSelected ? "rgba(238,101,122,0.2)" : C.surfaceBorder}`,
-                    letterSpacing: 0.3,
+                    border: `1px solid ${C.surfaceBorder}`,
                   }}>{t}</span>
                 ))}
               </div>
@@ -126,28 +106,25 @@ export default function ModeSelector({ onSelect }) {
 
       {/* Continue */}
       <button
+        type="button"
         onClick={() => selected && onSelect(selected)}
         disabled={!selected}
         style={{
-          padding: "11px 36px", borderRadius: 9,
+          padding: "11px 32px", borderRadius: 8,
           border: "none",
-          background: selected ? C.accentGrad : C.surfaceHigh,
-          color: selected ? "#fff" : C.textMuted,
-          fontSize: 14, fontWeight: 700,
+          background: selected ? C.accent : C.surfaceHigh,
+          color: selected ? "#FFFFFF" : C.textMuted,
+          fontSize: 14, fontWeight: 600,
           cursor: selected ? "pointer" : "not-allowed",
-          fontFamily: ff, transition: "all 0.15s",
-          boxShadow: selected ? `0 4px 20px ${C.accentGlow}` : "none",
-          opacity: selected ? 1 : 0.5,
-          position: "relative", zIndex: 1,
+          fontFamily: ff, transition: "opacity 0.15s",
+          opacity: selected ? 1 : 0.6,
         }}
-        onMouseEnter={e => { if (selected) { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = `0 8px 28px ${C.accentGlow}`; } }}
-        onMouseLeave={e => { if (selected) { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = `0 4px 20px ${C.accentGlow}`; } }}
       >
         {selected ? `Continue as ${MODES.find(m => m.id === selected)?.title} →` : "Select a profile to continue"}
       </button>
 
-      <div style={{ marginTop: 12, fontSize: 11, color: C.textMuted, position: "relative", zIndex: 1 }}>
-        You can change this anytime from the sidebar
+      <div style={{ marginTop: 12, fontSize: 11.5, color: C.textMuted }}>
+        You can switch workspace mode anytime from the top bar or menu
       </div>
     </div>
   );

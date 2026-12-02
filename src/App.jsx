@@ -1,5 +1,5 @@
-import { useState, Component } from "react";
-import { loadFreelancerProfile, getPIN } from "./utils/calculate";
+import { useState, useEffect, Component } from "react";
+import { loadFreelancerProfile, loadPreferences, getPIN, calculateQuote, fmt } from "./utils/calculate";
 import { MODE_LABELS, MODE_ICONS, findModeForService, getDefaultServiceForMode, getNavForMode } from "./data/pricingLoader";
 import { ErrorBoundaryFallback, C } from "./components/UI";
 import logo from "./quotelogo.png";
@@ -11,15 +11,18 @@ import ModeSelector from "./components/ModeSelector";
 import { CreatePIN, EnterPIN } from "./components/PINScreen";
 
 import FreelancerProfile from "./sections/FreelancerProfile";
+import Preferences from "./sections/Preferences";
 import ClientInfo from "./sections/ClientInfo";
 import ProjectDetails from "./sections/ProjectDetails";
 import PricingSection from "./sections/PricingSection";
 import PaymentTerms from "./sections/PaymentTerms";
 import Milestones from "./sections/Milestones";
+import QuoteNotes from "./sections/QuoteNotes";
 import TermsConditions from "./sections/TermsConditions";
 import PreviewExport from "./sections/PreviewExport";
 import Templates from "./sections/Templates";
 import QuoteHistory from "./components/QuoteHistory";
+import BackupData from "./sections/BackupData";
 
 class ErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { hasError: false, error: null }; }
@@ -38,12 +41,118 @@ const DEFAULT_ANSWERS = {
   service: null, baseType: null, pages: null,
   revisions: "2", timeline: "standard",
   currency: "INR", discount: false, discountPct: 0,
-  includeGst: false, advancePct: 50,
+  includeGst: false, advancePct: 50, validityDays: 30,
   lineItems: [], milestones: [], platforms: [], paymentMethods: [],
 };
 
 const MODE_KEY = "quotegen_mode";
 const ff = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+
+function LiveSummaryRail({ quote, currency, setActive }) {
+  if (!quote) {
+    return (
+      <div style={{
+        background: C.surface, border: `1px solid ${C.surfaceBorder}`,
+        borderRadius: 10, padding: "18px 20px",
+      }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 }}>
+          Live Estimate
+        </div>
+        <div style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.5, marginBottom: 14 }}>
+          Choose a service in Pricing to see your live quote breakdown here.
+        </div>
+        <button type="button" onClick={() => setActive("pricing")} style={{
+          width: "100%", padding: "9px 12px", borderRadius: 8,
+          border: `1px solid ${C.surfaceBorderHover}`, background: C.surfaceHigh,
+          color: C.text, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: ff,
+        }}>
+          Open Pricing
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      background: C.surface, border: `1px solid ${C.surfaceBorder}`,
+      borderRadius: 10, padding: "18px 20px",
+    }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+        <span style={{ fontSize: 11, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6 }}>
+          Live Estimate
+        </span>
+        <span style={{
+          fontSize: 11, fontWeight: 600, color: C.textSub,
+          background: C.surfaceHigh, padding: "2px 7px", borderRadius: 5,
+        }}>
+          {currency}
+        </span>
+      </div>
+
+      <div style={{ fontSize: 28, fontWeight: 800, color: C.text, letterSpacing: -0.8, fontVariantNumeric: "tabular-nums", marginBottom: 4 }}>
+        {fmt(quote.total, currency)}
+      </div>
+      <div style={{ fontSize: 12, color: C.textMuted, marginBottom: 14 }}>
+        {quote.serviceLabel} · {quote.baseTypeLabel}
+      </div>
+
+      <div style={{ borderTop: `1px solid ${C.surfaceBorder}`, paddingTop: 10, display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", color: C.textSub }}>
+          <span>Base</span>
+          <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{fmt(quote.basePrice, currency)}</span>
+        </div>
+        {quote.pagesCost > 0 && (
+          <div style={{ display: "flex", justifyContent: "space-between", color: C.textSub }}>
+            <span>Pages</span>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>+{fmt(quote.pagesCost, currency)}</span>
+          </div>
+        )}
+        {quote.selectedAddons.length > 0 && (
+          <div style={{ display: "flex", justifyContent: "space-between", color: C.textSub }}>
+            <span>Add-ons ({quote.selectedAddons.length})</span>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>
+              +{fmt(quote.selectedAddons.reduce((s, a) => s + a.cost, 0), currency)}
+            </span>
+          </div>
+        )}
+        {quote.lineItemTotal > 0 && (
+          <div style={{ display: "flex", justifyContent: "space-between", color: C.textSub }}>
+            <span>Line items</span>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>+{fmt(quote.lineItemTotal, currency)}</span>
+          </div>
+        )}
+        {quote.discount > 0 && (
+          <div style={{ display: "flex", justifyContent: "space-between", color: C.success }}>
+            <span>Discount ({quote.discountPct}%)</span>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>−{fmt(quote.discount, currency)}</span>
+          </div>
+        )}
+        {quote.gst > 0 && (
+          <div style={{ display: "flex", justifyContent: "space-between", color: C.textSub }}>
+            <span>GST (18%)</span>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>+{fmt(quote.gst, currency)}</span>
+          </div>
+        )}
+      </div>
+
+      <div style={{
+        marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.surfaceBorder}`,
+        display: "flex", justifyContent: "space-between", fontSize: 12, color: C.textMuted,
+      }}>
+        <span>Advance ({quote.advancePct}%)</span>
+        <span style={{ fontWeight: 600, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.advanceAmount, currency)}</span>
+      </div>
+
+      <button type="button" onClick={() => setActive("preview")} style={{
+        marginTop: 14, width: "100%", padding: "10px 12px", borderRadius: 8,
+        border: "none", background: C.accent, color: "#FFFFFF",
+        fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: ff,
+      }}>
+        Preview & Export →
+      </button>
+    </div>
+  );
+}
 
 export default function App() {
   if (window.location.hash.length > 1) return <ClientPortal />;
@@ -54,13 +163,33 @@ export default function App() {
   const [screen,  setScreen]  = useState("splash");
   const [mode,    setMode]    = useState(savedMode || null);
   const [active,  setActive]  = useState("profile");
-  const [answers, setAnswers] = useState(() => ({
-    ...DEFAULT_ANSWERS,
-    mode: savedMode || "freelancer",
-    service: getDefaultServiceForMode(savedMode || "freelancer"),
-  }));
+  const [answers, setAnswers] = useState(() => {
+    const prefs = loadPreferences();
+    return {
+      ...DEFAULT_ANSWERS,
+      currency: prefs.currency || "INR",
+      includeGst: !!prefs.includeGst,
+      advancePct: prefs.advancePct ?? 50,
+      validityDays: prefs.validityDays ?? 30,
+      mode: savedMode || "freelancer",
+      service: getDefaultServiceForMode(savedMode || "freelancer"),
+    };
+  });
   const [profile, setProfile] = useState(() => loadFreelancerProfile());
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState({ setup: true, quote: true, export: true, tools: false });
+
+  const toggleGroup = (groupId) => {
+    setOpenGroups(prev => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape" && sidebarOpen) setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sidebarOpen]);
 
   const handleSplashDone = () => {
     if (storedPIN)  { setScreen("pin_enter"); return; }
@@ -81,23 +210,26 @@ export default function App() {
   };
   const handleNewQuote = () => {
     const defaultSvc = getDefaultServiceForMode(mode);
+    const prefs = loadPreferences();
     setAnswers({
       ...DEFAULT_ANSWERS,
+      currency: prefs.currency || "INR",
+      includeGst: !!prefs.includeGst,
+      advancePct: prefs.advancePct ?? 50,
+      validityDays: prefs.validityDays ?? 30,
       mode,
       service: defaultSvc,
     });
     setActive("client");
     setSidebarOpen(false);
   };
-  const handleLoadTemplate   = (ta) => {
+  const handleLoadTemplate = (ta) => {
     const nm = ta.mode || findModeForService(ta.service) || mode;
     if (nm && nm !== mode) { localStorage.setItem(MODE_KEY, nm); setMode(nm); }
     setAnswers({ ...DEFAULT_ANSWERS, ...ta, mode: nm }); setActive("pricing");
   };
   const handleLoadHistory = (itemOrAnswers) => {
-    // Support both: full history item { answers, currency, ... } and raw answers object
     const ta = itemOrAnswers?.answers || itemOrAnswers || {};
-    // Inherit top-level currency if not inside answers
     if (!ta.currency && itemOrAnswers?.currency) ta.currency = itemOrAnswers.currency;
     const nm = ta.mode || findModeForService(ta.service) || mode;
     if (nm && nm !== mode) { localStorage.setItem(MODE_KEY, nm); setMode(nm); }
@@ -107,16 +239,19 @@ export default function App() {
 
   const renderSection = () => {
     switch (active) {
-      case "profile":    return <FreelancerProfile profile={profile} setProfile={setProfile} mode={answers.mode || mode} />;
-      case "client":     return <ClientInfo answers={answers} setAnswers={setAnswers} />;
-      case "project":    return <ProjectDetails answers={answers} setAnswers={setAnswers} />;
-      case "pricing":    return <PricingSection answers={answers} setAnswers={setAnswers} mode={mode} />;
-      case "payment":    return <PaymentTerms answers={answers} setAnswers={setAnswers} />;
-      case "milestones": return <Milestones answers={answers} setAnswers={setAnswers} />;
-      case "terms":      return <TermsConditions answers={answers} setAnswers={setAnswers} />;
-      case "preview":    return <PreviewExport answers={answers} setAnswers={setAnswers} profile={profile} onNew={handleNewQuote} setActive={setActive} />;
-      case "templates":  return <Templates answers={answers} setAnswers={setAnswers} onLoad={handleLoadTemplate} />;
-      case "history":    return <QuoteHistory onClose={() => setActive("client")} onLoadQuote={handleLoadHistory} />;
+      case "profile":     return <FreelancerProfile profile={profile} setProfile={setProfile} mode={answers.mode || mode} />;
+      case "preferences": return <Preferences answers={answers} setAnswers={setAnswers} />;
+      case "client":      return <ClientInfo answers={answers} setAnswers={setAnswers} />;
+      case "project":     return <ProjectDetails answers={answers} setAnswers={setAnswers} />;
+      case "pricing":     return <PricingSection answers={answers} setAnswers={setAnswers} mode={mode} />;
+      case "payment":     return <PaymentTerms answers={answers} setAnswers={setAnswers} />;
+      case "milestones":  return <Milestones answers={answers} setAnswers={setAnswers} />;
+      case "notes":       return <QuoteNotes answers={answers} setAnswers={setAnswers} />;
+      case "terms":       return <TermsConditions answers={answers} setAnswers={setAnswers} />;
+      case "preview":     return <PreviewExport answers={answers} setAnswers={setAnswers} profile={profile} onNew={handleNewQuote} setActive={setActive} />;
+      case "templates":   return <Templates answers={answers} setAnswers={setAnswers} onLoad={handleLoadTemplate} />;
+      case "history":     return <QuoteHistory onClose={() => setActive("client")} onLoadQuote={handleLoadHistory} />;
+      case "backup":      return <BackupData setProfile={setProfile} />;
       default: return null;
     }
   };
@@ -128,144 +263,184 @@ export default function App() {
 
   const NAV         = getNavForMode(answers.mode || mode);
   const activeIndex = NAV.findIndex(n => n.id === active);
-  const currentNav  = NAV[activeIndex] || NAV[0];
+  const prevNav     = activeIndex > 0 ? NAV[activeIndex - 1] : null;
+  const nextNav     = activeIndex < NAV.length - 1 ? NAV[activeIndex + 1] : null;
   const modeLabel   = MODE_LABELS[mode] || "Freelancer";
   const modeIcon    = MODE_ICONS[mode]  || "🧑‍💻";
-  const progress    = Math.round(((activeIndex + 1) / NAV.length) * 100);
+  const currency    = answers.currency || "INR";
+  const liveQuote   = calculateQuote({ ...answers, mode: answers.mode || mode || "freelancer" });
+  const showRail    = ["profile", "preferences", "client", "project", "pricing", "payment", "milestones", "notes", "terms"].includes(active);
+
+  const selectSection = (id) => {
+    const found = NAV.find(n => n.id === id);
+    if (found && !openGroups[found.group]) {
+      setOpenGroups(prev => ({ ...prev, [found.group]: true }));
+    }
+    setActive(id);
+    setSidebarOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const goStep = (idx) => {
+    if (idx >= 0 && idx < NAV.length) {
+      selectSection(NAV[idx].id);
+    }
+  };
 
   return (
     <div style={{
-      minHeight: "100vh", display: "flex",
-      background: C.base, fontFamily: ff,
-      position: "relative", overflow: "hidden",
+      minHeight: "100vh",
+      background: C.base,
+      fontFamily: ff,
+      overflowX: "clip",
     }}>
-      {/* Ambient blobs */}
-      <div style={{
-        position: "fixed", width: 600, height: 600, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(238,101,122,0.12) 0%, transparent 70%)",
-        top: -200, left: -100, pointerEvents: "none", zIndex: 0,
-      }} />
-      <div style={{
-        position: "fixed", width: 400, height: 400, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(251,146,60,0.08) 0%, transparent 70%)",
-        bottom: -100, right: 100, pointerEvents: "none", zIndex: 0,
-      }} />
-
-      {/* Sidebar Backdrop (only shown on mobile when open) */}
+      {/* Backdrop when side navbar panel is open */}
       {sidebarOpen && (
-        <div 
-          onClick={() => setSidebarOpen(false)} 
+        <div
+          onClick={() => setSidebarOpen(false)}
           style={{
             position: "fixed",
-            top: 0, left: 0, right: 0, bottom: 0,
-            background: "rgba(0, 0, 0, 0.4)",
-            backdropFilter: "blur(4px)",
-            WebkitBackdropFilter: "blur(4px)",
+            inset: 0,
+            background: "rgba(17, 17, 19, 0.35)",
+            backdropFilter: "blur(2px)",
+            WebkitBackdropFilter: "blur(2px)",
             zIndex: 90,
-          }} 
+          }}
         />
       )}
 
-      {/* ─── Sidebar ─────────────────────────────────────────────────────────── */}
+      {/* ─── Side Navbar Panel (Closed by default, opens on toggle) ──────────── */}
       <aside className={`sidebar ${sidebarOpen ? "open" : ""}`} style={{
-        width: 232, flexShrink: 0,
         background: C.surface,
         borderRight: `1px solid ${C.surfaceBorder}`,
-        display: "flex", flexDirection: "column",
-        position: "sticky", top: 0, height: "100vh",
-        overflowY: "auto", zIndex: 20,
+        display: "flex",
+        flexDirection: "column",
+        overflowY: "auto",
       }}>
-        {/* Logo */}
-        <div style={{ padding: "20px 16px 16px", borderBottom: `1px solid ${C.surfaceBorder}` }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-            <div style={{
-              width: 32, height: 32, borderRadius: 8,
-              background: C.accentGrad, display: "flex", alignItems: "center", justifyContent: "center",
-              boxShadow: `0 4px 12px ${C.accentGlow}`,
-            }}>
-              <img src={logo} alt="QuoteGen" style={{ width: 20, height: 20, objectFit: "contain" }} />
+        {/* Brand + Close */}
+        <div style={{ padding: "16px 16px 14px", borderBottom: `1px solid ${C.surfaceBorder}` }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{
+                width: 30, height: 30, borderRadius: 7,
+                overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
+              }}>
+                <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: C.text, letterSpacing: -0.3 }}>DealDraft</div>
+                <div style={{ fontSize: 10, color: C.textMuted, letterSpacing: 0.4 }}>QUOTE WORKSPACE</div>
+              </div>
             </div>
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: C.text, letterSpacing: -0.3 }}>QuoteGen</div>
-              <div style={{ fontSize: 10, color: C.textMuted, letterSpacing: 0.3 }}>QUOTE BUILDER</div>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close menu"
+              style={{
+                background: "transparent", border: `1px solid ${C.surfaceBorder}`,
+                borderRadius: 6, width: 28, height: 28, cursor: "pointer",
+                color: C.textSub, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center",
+              }}
+            >
+              ✕
+            </button>
           </div>
 
           {/* Mode Switcher */}
-          <button onClick={() => { setScreen("mode"); setSidebarOpen(false); }} style={{
+          <button type="button" onClick={() => { setScreen("mode"); setSidebarOpen(false); }} style={{
             width: "100%", padding: "8px 10px", borderRadius: 8,
             border: `1px solid ${C.surfaceBorder}`, background: C.surfaceHigh,
             cursor: "pointer", fontFamily: ff, display: "flex",
             alignItems: "center", justifyContent: "space-between",
-            transition: "border-color 0.15s, background 0.15s",
-          }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = C.surfaceBorderHover; e.currentTarget.style.background = C.surfaceHigh; }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = C.surfaceBorder; e.currentTarget.style.background = C.surfaceHigh; }}
-          >
+          }}>
             <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
               <span style={{ fontSize: 14 }}>{modeIcon}</span>
-              <span style={{ fontSize: 12, color: C.text, fontWeight: 600 }}>{modeLabel}</span>
+              <span style={{ fontSize: 12.5, color: C.text, fontWeight: 600 }}>{modeLabel}</span>
             </div>
-            <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
-              <path d="M1 1l4 4 4-4" stroke={C.textMuted} strokeWidth="1.5" strokeLinecap="round"/>
-            </svg>
+            <span style={{ fontSize: 11, color: C.textMuted }}>Switch</span>
           </button>
         </div>
 
         {/* New Quote CTA */}
-        <div style={{ padding: "12px 14px 0" }}>
-          <button onClick={handleNewQuote} style={{
-            width: "100%", padding: "9px 0", borderRadius: 8,
-            border: "none", background: C.accentGrad,
-            color: "#fff", fontSize: 13, fontWeight: 600,
+        <div style={{ padding: "12px 14px 4px" }}>
+          <button type="button" onClick={handleNewQuote} style={{
+            width: "100%", padding: "9px 12px", borderRadius: 8,
+            border: "none", background: C.accent,
+            color: "#FFFFFF", fontSize: 13, fontWeight: 600,
             cursor: "pointer", fontFamily: ff,
-            boxShadow: `0 4px 14px ${C.accentGlow}`,
-            transition: "opacity 0.15s, transform 0.1s",
-          }}
-          onMouseEnter={e => { e.currentTarget.style.opacity = "0.9"; e.currentTarget.style.transform = "translateY(-1px)"; }}
-          onMouseLeave={e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.transform = "translateY(0)"; }}
-          >
+          }}>
             + New Quote
           </button>
         </div>
 
-        {/* Nav */}
-        <nav style={{ flex: 1, padding: "14px 10px", overflowY: "auto" }}>
+        {/* Collapsible Section Dropdowns */}
+        <nav style={{ flex: 1, padding: "12px 10px", overflowY: "auto" }}>
           {GROUPS.map(group => {
             const items = NAV.filter(n => n.group === group.id);
+            const isOpen = !!openGroups[group.id];
+            const hasActive = items.some(i => i.id === active);
             return (
-              <div key={group.id} style={{ marginBottom: 20 }}>
-                <div style={{
-                  fontSize: 10, fontWeight: 700, color: C.textMuted,
-                  textTransform: "uppercase", letterSpacing: 1.2,
-                  padding: "0 8px", marginBottom: 4,
-                }}>
-                  {group.label}
-                </div>
-                {items.map(item => {
-                  const isActive = active === item.id;
-                  return (
-                    <button key={item.id} onClick={() => { setActive(item.id); setSidebarOpen(false); }} style={{
-                      width: "100%", display: "flex", alignItems: "center", gap: 9,
-                      padding: "8px 10px", borderRadius: 8, border: "none",
-                      background: isActive ? "rgba(238,101,122,0.12)" : "transparent",
-                      color: isActive ? C.accentLight : C.textSub,
-                      fontSize: 13, fontWeight: isActive ? 600 : 400,
-                      cursor: "pointer", fontFamily: ff, textAlign: "left",
-                      marginBottom: 2, transition: "all 0.15s",
-                      borderLeft: isActive ? `2px solid ${C.accent}` : "2px solid transparent",
-                    }}
-                    onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = C.surfaceHigh; e.currentTarget.style.color = C.text; } }}
-                    onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = C.textSub; } }}
+              <div key={group.id} style={{ marginBottom: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.id)}
+                  aria-expanded={isOpen}
+                  style={{
+                    width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
+                    padding: "7px 10px", borderRadius: 7, border: "none",
+                    background: hasActive && !isOpen ? C.surfaceHigh : "transparent",
+                    cursor: "pointer", fontFamily: ff,
+                  }}
+                >
+                  <span style={{
+                    fontSize: 11, fontWeight: 700, color: hasActive ? C.text : C.textMuted,
+                    textTransform: "uppercase", letterSpacing: 0.9,
+                  }}>
+                    {group.label}
+                  </span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ fontSize: 10.5, color: C.textMuted, fontVariantNumeric: "tabular-nums" }}>
+                      {items.length}
+                    </span>
+                    <svg
+                      width="10" height="6" viewBox="0 0 10 6" fill="none"
+                      style={{
+                        transform: isOpen ? "rotate(0deg)" : "rotate(-90deg)",
+                        transition: "transform 0.15s",
+                      }}
                     >
-                      <span style={{
-                        fontSize: 13, color: isActive ? C.accent : C.textMuted,
-                        fontWeight: 700, width: 14, flexShrink: 0,
-                      }}>{item.icon}</span>
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
+                      <path d="M1 1l4 4 4-4" stroke={C.textMuted} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  </span>
+                </button>
+
+                {isOpen && (
+                  <div style={{ paddingLeft: 6, marginTop: 2, display: "flex", flexDirection: "column", gap: 2 }}>
+                    {items.map(item => {
+                      const isActive = active === item.id;
+                      return (
+                        <button
+                          type="button"
+                          key={item.id}
+                          onClick={() => selectSection(item.id)}
+                          style={{
+                            width: "100%", display: "flex", alignItems: "center", gap: 9,
+                            padding: "8px 10px", borderRadius: 7, border: "none",
+                            background: isActive ? C.surfaceHigh : "transparent",
+                            color: isActive ? C.text : C.textSub,
+                            fontSize: 13, fontWeight: isActive ? 600 : 400,
+                            cursor: "pointer", fontFamily: ff, textAlign: "left",
+                          }}
+                        >
+                          <span style={{ fontSize: 12, color: isActive ? C.text : C.textMuted, width: 14, flexShrink: 0 }}>
+                            {item.icon}
+                          </span>
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -273,16 +448,13 @@ export default function App() {
 
         {/* Bottom lock */}
         <div style={{ padding: "12px 14px 16px", borderTop: `1px solid ${C.surfaceBorder}` }}>
-          <button onClick={() => { setScreen("pin_enter"); setSidebarOpen(false); }} style={{
-            width: "100%", padding: "7px 0", borderRadius: 8,
-            border: `1px solid ${C.surfaceBorder}`, background: "transparent",
-            color: C.textMuted, fontSize: 12, fontWeight: 500,
-            cursor: "pointer", fontFamily: ff, transition: "all 0.15s",
+          <button type="button" onClick={() => { setScreen("pin_enter"); setSidebarOpen(false); }} style={{
+            width: "100%", padding: "8px 0", borderRadius: 8,
+            border: `1px solid ${C.surfaceBorder}`, background: C.surface,
+            color: C.textSub, fontSize: 12, fontWeight: 500,
+            cursor: "pointer", fontFamily: ff,
             display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-          }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = C.surfaceBorderHover; e.currentTarget.style.color = C.text; }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = C.surfaceBorder; e.currentTarget.style.color = C.textMuted; }}
-          >
+          }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
@@ -291,118 +463,219 @@ export default function App() {
         </div>
       </aside>
 
-      {/* ─── Main area ───────────────────────────────────────────────────────── */}
-      <main style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, position: "relative", zIndex: 1 }}>
-
-        {/* Topbar */}
-        <header className="topbar" style={{
-          padding: "0 32px", height: 56,
-          background: `${C.surface}cc`,
-          backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
-          borderBottom: `1px solid ${C.surfaceBorder}`,
-          display: "flex", alignItems: "center", justifyContent: "space-between",
-          position: "sticky", top: 0, zIndex: 15, flexShrink: 0,
+      {/* ─── Sticky Topbar ───────────────────────────────────────────────────── */}
+      <header className="topbar" style={{
+        padding: "0 24px", height: 56,
+        background: "rgba(255, 255, 255, 0.94)",
+        backdropFilter: "blur(8px)",
+        WebkitBackdropFilter: "blur(8px)",
+        borderBottom: `1px solid ${C.surfaceBorder}`,
+        position: "sticky", top: 0, zIndex: 30,
+        display: "flex", alignItems: "center",
+      }}>
+        <div style={{
+          maxWidth: 1140, width: "100%", margin: "0 auto",
+          display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
         }}>
-          <div style={{ display: "flex", alignItems: "center" }}>
-            {/* Burger Menu Button (Visible on mobile) */}
-            <button 
+          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+            <button
+              type="button"
               onClick={() => setSidebarOpen(true)}
-              className="burger-btn"
+              aria-label="Open navigation panel"
               style={{
-                background: "transparent",
-                border: "none",
+                background: C.surface,
+                border: `1px solid ${C.surfaceBorder}`,
+                borderRadius: 7,
                 color: C.text,
                 cursor: "pointer",
-                padding: 6,
-                marginRight: 10,
-                display: "none",
+                width: 34, height: 34,
+                display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <line x1="3" y1="7" x2="21" y2="7" />
                 <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="17" x2="21" y2="17" />
               </svg>
             </button>
 
-            {/* Breadcrumb */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 11, color: C.textMuted, fontWeight: 500 }}>QuoteGen</span>
-              <span style={{ color: C.textMuted, fontSize: 10 }}>›</span>
-              <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{currentNav?.label}</span>
-            {answers.projectName && (
-              <>
-                <span style={{ color: C.textMuted, fontSize: 10 }}>›</span>
-                <span style={{
-                  fontSize: 12, color: C.textMuted,
-                  background: C.surfaceHigh, padding: "2px 8px",
-                  borderRadius: 5, border: `1px solid ${C.surfaceBorder}`,
-                }}>
-                  {answers.projectName}{answers.clientName ? ` — ${answers.clientName}` : ""}
-                </span>
-              </>
-            )}
-            </div>
-          </div>
-
-          {/* Progress + Nav */}
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {/* Progress pill */}
-            <div style={{
-              display: "flex", alignItems: "center", gap: 8,
-              background: C.surfaceHigh, border: `1px solid ${C.surfaceBorder}`,
-              borderRadius: 8, padding: "5px 12px",
-            }}>
-              <div style={{ width: 60, height: 4, background: "rgba(255,255,255,0.07)", borderRadius: 99 }}>
-                <div style={{
-                  height: "100%", width: `${progress}%`,
-                  background: C.accentGrad, borderRadius: 99,
-                  transition: "width 0.4s", boxShadow: `0 0 6px ${C.accentGlow}`,
-                }} />
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+              <div style={{
+                width: 28, height: 28, borderRadius: 7,
+                overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
+              }}>
+                <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               </div>
-              <span style={{ fontSize: 11, color: C.textMuted, fontVariantNumeric: "tabular-nums" }}>{progress}%</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: -0.3 }}>DealDraft</span>
             </div>
 
-            {activeIndex > 0 && (
-              <button onClick={() => setActive(NAV[activeIndex - 1].id)} style={{
-                padding: "6px 14px", borderRadius: 7,
-                border: `1px solid ${C.surfaceBorder}`, background: C.surfaceHigh,
-                color: C.textSub, fontSize: 12, fontWeight: 500,
-                cursor: "pointer", fontFamily: ff, transition: "all 0.15s",
+            <button
+              type="button"
+              className="topbar-mode-pill"
+              onClick={() => setScreen("mode")}
+              title="Switch profile mode"
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 5,
+                background: C.surfaceHigh, border: `1px solid ${C.surfaceBorder}`,
+                borderRadius: 6, padding: "4px 8px",
+                fontSize: 11.5, fontWeight: 500, color: C.textSub,
+                cursor: "pointer", fontFamily: ff, flexShrink: 0,
               }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = C.surfaceBorderHover; e.currentTarget.style.color = C.text; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = C.surfaceBorder; e.currentTarget.style.color = C.textSub; }}
-              >← Back</button>
-            )}
-            {activeIndex < NAV.length - 1 && (
-              <button onClick={() => setActive(NAV[activeIndex + 1].id)} style={{
-                padding: "6px 14px", borderRadius: 7,
-                border: "none", background: C.accentGrad,
-                color: "#fff", fontSize: 12, fontWeight: 600,
-                cursor: "pointer", fontFamily: ff,
-                boxShadow: `0 2px 10px ${C.accentGlow}`,
-                transition: "opacity 0.15s, transform 0.1s",
-              }}
-              onMouseEnter={e => { e.currentTarget.style.opacity = "0.9"; e.currentTarget.style.transform = "translateY(-1px)"; }}
-              onMouseLeave={e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.transform = "translateY(0)"; }}
-              >Next →</button>
+            >
+              <span>{modeIcon}</span>
+              <span>{modeLabel}</span>
+            </button>
+
+            {answers.projectName && (
+              <span className="topbar-project-badge" style={{
+                fontSize: 12, color: C.textMuted,
+                background: C.base, padding: "3px 9px",
+                borderRadius: 6, border: `1px solid ${C.surfaceBorder}`,
+                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 220,
+              }}>
+                {answers.projectName}{answers.clientName ? ` — ${answers.clientName}` : ""}
+              </span>
             )}
           </div>
-        </header>
 
-        {/* Content */}
-        <div className="content-inner" style={{
-          flex: 1, padding: "36px 40px",
-          maxWidth: 820, width: "100%", boxSizing: "border-box",
-          overflowY: "auto",
-        }}>
-          <ErrorBoundary>
-            {renderSection()}
-          </ErrorBoundary>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+            {liveQuote && (
+              <button
+                type="button"
+                className="topbar-total-pill"
+                onClick={() => setActive("preview")}
+                style={{
+                  background: C.surfaceHigh, border: `1px solid ${C.surfaceBorder}`,
+                  borderRadius: 7, padding: "5px 10px",
+                  fontSize: 12.5, fontWeight: 700, color: C.text,
+                  fontVariantNumeric: "tabular-nums", cursor: "pointer", fontFamily: ff,
+                }}
+              >
+                {fmt(liveQuote.total, currency)}
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ─── Main Workspace (Centered Form + Live Estimate, No Left Rail) ───── */}
+      <main className="content-inner" style={{
+        maxWidth: 1140, width: "100%",
+        margin: "0 auto",
+        padding: "28px 24px 72px",
+      }}>
+        <div className={`workspace-grid ${showRail ? "" : "no-rail"}`}>
+          {/* Center Form / Section Column */}
+          <div style={{ minWidth: 0 }}>
+            <ErrorBoundary>
+              {renderSection()}
+            </ErrorBoundary>
+
+            {/* Desktop Left/Right Previous & Next Bar */}
+            <div className="desktop-step-footer">
+              {prevNav ? (
+                <button
+                  type="button"
+                  onClick={() => goStep(activeIndex - 1)}
+                  style={{
+                    padding: "9px 14px", borderRadius: 8,
+                    border: `1px solid ${C.surfaceBorder}`, background: C.surface,
+                    color: C.textSub, fontSize: 13, fontWeight: 600,
+                    cursor: "pointer", fontFamily: ff,
+                  }}
+                >
+                  ← {prevNav.label}
+                </button>
+              ) : <div />}
+
+              <span style={{ fontSize: 12, color: C.textMuted, fontVariantNumeric: "tabular-nums" }}>
+                {activeIndex + 1} / {NAV.length}
+              </span>
+
+              {nextNav ? (
+                <button
+                  type="button"
+                  onClick={() => goStep(activeIndex + 1)}
+                  style={{
+                    padding: "9px 16px", borderRadius: 8,
+                    border: "none", background: C.accent,
+                    color: "#FFFFFF", fontSize: 13, fontWeight: 600,
+                    cursor: "pointer", fontFamily: ff,
+                  }}
+                >
+                  {nextNav.label} →
+                </button>
+              ) : <div />}
+            </div>
+          </div>
+
+          {/* Desktop Right Sticky Live Estimate */}
+          {showRail && (
+            <aside className="desktop-summary-rail">
+              <LiveSummaryRail
+                quote={liveQuote}
+                currency={currency}
+                setActive={setActive}
+              />
+            </aside>
+          )}
         </div>
       </main>
+
+      {/* ─── Sticky Bottom Bar on Mobile ─────────────────────────────────────── */}
+      <div className="mobile-bottom-bar" style={{
+        position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 30,
+        background: "rgba(255, 255, 255, 0.96)",
+        backdropFilter: "blur(8px)",
+        WebkitBackdropFilter: "blur(8px)",
+        borderTop: `1px solid ${C.surfaceBorder}`,
+        padding: "10px 14px",
+        alignItems: "center", justifyContent: "space-between", gap: 10,
+      }}>
+        <button
+          type="button"
+          onClick={() => goStep(activeIndex - 1)}
+          disabled={activeIndex <= 0}
+          style={{
+            padding: "9px 14px", borderRadius: 8,
+            border: `1px solid ${C.surfaceBorder}`, background: C.surface,
+            color: C.textSub, fontSize: 13, fontWeight: 600,
+            cursor: activeIndex <= 0 ? "not-allowed" : "pointer",
+            opacity: activeIndex <= 0 ? 0.4 : 1, fontFamily: ff,
+          }}
+        >
+          ← Back
+        </button>
+
+        <div style={{ textAlign: "center", minWidth: 0 }}>
+          <div style={{ fontSize: 11, color: C.textMuted }}>
+            {activeIndex + 1} / {NAV.length}
+          </div>
+          {liveQuote && (
+            <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>
+              {fmt(liveQuote.total, currency)}
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => goStep(activeIndex + 1)}
+          disabled={activeIndex >= NAV.length - 1}
+          style={{
+            padding: "9px 16px", borderRadius: 8,
+            border: "none", background: C.accent,
+            color: "#FFFFFF", fontSize: 13, fontWeight: 600,
+            cursor: activeIndex >= NAV.length - 1 ? "not-allowed" : "pointer",
+            opacity: activeIndex >= NAV.length - 1 ? 0.4 : 1, fontFamily: ff,
+          }}
+        >
+          Next →
+        </button>
+      </div>
     </div>
   );
 }

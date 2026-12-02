@@ -132,10 +132,8 @@ export default function FreelancerProfile({ profile, setProfile, mode }) {
         marginTop: 12, fontSize: 12, color: C.textMuted,
         background: C.surfaceHigh, padding: "10px 14px",
         borderRadius: 8, border: `1px solid ${C.surfaceBorder}`,
-        display: "flex", alignItems: "center", gap: 8,
       }}>
-        <span>💡</span>
-        <span>Your profile is stored locally — it never leaves your device.</span>
+        Your profile is stored locally in your browser — it never leaves your device.
       </div>
     </div>
   );

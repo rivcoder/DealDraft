@@ -1,0 +1,165 @@
+import { useState } from "react";
+import { SectionTitle, Card, CardTitle, Toggle, Slider, TextInput, Btn, C } from "../components/UI";
+import { loadPreferences, savePreferences, getPIN, setPIN, clearPIN } from "../utils/calculate";
+
+export default function Preferences({ answers, setAnswers }) {
+  const [prefs, setPrefs] = useState(() => loadPreferences());
+  const [saved, setSaved] = useState(false);
+
+  const [hasPin, setHasPin] = useState(() => !!getPIN());
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [pinMsg, setPinMsg] = useState({ type: "", text: "" });
+
+  const updatePref = (k, v) => {
+    const next = { ...prefs, [k]: v };
+    setPrefs(next);
+    savePreferences(next);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1800);
+  };
+
+  const applyToCurrent = () => {
+    setAnswers(a => ({
+      ...a,
+      currency: prefs.currency,
+      includeGst: prefs.includeGst,
+      advancePct: prefs.advancePct,
+      validityDays: prefs.validityDays,
+    }));
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1800);
+  };
+
+  const handleSetPin = async () => {
+    setPinMsg({ type: "", text: "" });
+    if (!/^\d{4}$/.test(newPin)) {
+      setPinMsg({ type: "error", text: "PIN must be exactly 4 digits." });
+      return;
+    }
+    if (newPin !== confirmPin) {
+      setPinMsg({ type: "error", text: "PINs do not match." });
+      return;
+    }
+    await setPIN(newPin);
+    setHasPin(true);
+    setNewPin("");
+    setConfirmPin("");
+    setPinMsg({ type: "success", text: "App PIN updated." });
+  };
+
+  const handleRemovePin = () => {
+    clearPIN();
+    setHasPin(false);
+    setNewPin("");
+    setConfirmPin("");
+    setPinMsg({ type: "success", text: "PIN lock removed." });
+  };
+
+  return (
+    <div>
+      <SectionTitle sub="Configure default quote settings and app lock security">
+        Preferences & PIN
+      </SectionTitle>
+
+      {/* Default quote settings */}
+      <Card style={{ marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+          <CardTitle>Default Quote Settings</CardTitle>
+          {saved && <span style={{ fontSize: 12, color: C.success, fontWeight: 600 }}>✓ Saved</span>}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <Toggle
+            label="Default Currency: US Dollar ($)"
+            sublabel="Toggle off to default new quotes to Indian Rupee (₹)"
+            checked={prefs.currency === "USD"}
+            onChange={v => updatePref("currency", v ? "USD" : "INR")}
+          />
+
+          <Toggle
+            label="Include GST (18%) by default"
+            sublabel="Automatically enabled whenever you start a new quote"
+            checked={!!prefs.includeGst}
+            onChange={v => updatePref("includeGst", v)}
+          />
+
+          <Slider
+            label="Default Advance Payment"
+            value={prefs.advancePct ?? 50}
+            onChange={v => updatePref("advancePct", v)}
+            min={0} max={100} step={5}
+            format={v => `${v}%`}
+          />
+
+          <Slider
+            label="Default Quote Validity"
+            value={prefs.validityDays ?? 30}
+            onChange={v => updatePref("validityDays", v)}
+            min={7} max={90} step={1}
+            format={v => `${v} days`}
+          />
+        </div>
+
+        <div style={{ marginTop: 16 }}>
+          <Btn onClick={applyToCurrent} variant="outline" style={{ width: "100%" }}>
+            Apply defaults to current quote
+          </Btn>
+        </div>
+      </Card>
+
+      {/* PIN Security */}
+      <Card>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+          <CardTitle>App Lock PIN</CardTitle>
+          <span style={{
+            fontSize: 11, fontWeight: 600,
+            color: hasPin ? C.success : C.textMuted,
+            background: hasPin ? C.successGlow : C.surfaceHigh,
+            padding: "3px 8px", borderRadius: 5,
+          }}>
+            {hasPin ? "PIN Active" : "Not Set"}
+          </span>
+        </div>
+
+        <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+          <TextInput
+            label={hasPin ? "New 4-Digit PIN" : "Create 4-Digit PIN"}
+            type="password"
+            value={newPin}
+            onChange={v => setNewPin(v.replace(/\D/g, "").slice(0, 4))}
+            placeholder="••••"
+          />
+          <TextInput
+            label="Confirm PIN"
+            type="password"
+            value={confirmPin}
+            onChange={v => setConfirmPin(v.replace(/\D/g, "").slice(0, 4))}
+            placeholder="••••"
+          />
+        </div>
+
+        {pinMsg.text && (
+          <div style={{
+            fontSize: 12, marginBottom: 12, padding: "8px 12px", borderRadius: 7,
+            color: pinMsg.type === "error" ? C.danger : C.success,
+            background: pinMsg.type === "error" ? C.dangerGlow : C.successGlow,
+          }}>
+            {pinMsg.text}
+          </div>
+        )}
+
+        <div style={{ display: "flex", gap: 10 }}>
+          <Btn onClick={handleSetPin} variant="primary" style={{ flex: 1 }}>
+            {hasPin ? "Update PIN" : "Enable PIN Lock"}
+          </Btn>
+          {hasPin && (
+            <Btn onClick={handleRemovePin} variant="danger">
+              Remove PIN
+            </Btn>
+          )}
+        </div>
+      </Card>
+    </div>
+  );
+}

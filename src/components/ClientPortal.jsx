@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { fmt } from "../utils/calculate";
 import logo from "../quotelogo.png";
+import { C } from "./UI";
 
 function decodeQuoteFromURL() {
   try {
@@ -20,9 +21,9 @@ function setPortalStatus(id, status, note) {
 function Row({ label, value }) {
   if (!value) return null;
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #1e2140", fontSize: 13 }}>
-      <span style={{ color: "#9ca3af" }}>{label}</span>
-      <span style={{ color: "#f3f4f6", fontWeight: 500 }}>{value}</span>
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "9px 0", borderBottom: `1px solid ${C.surfaceBorder}`, fontSize: 13 }}>
+      <span style={{ color: C.textSub }}>{label}</span>
+      <span style={{ color: C.text, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{value}</span>
     </div>
   );
 }
@@ -50,13 +51,20 @@ export default function ClientPortal() {
 
   if (error) return (
     <div style={center}>
-      <img src={logo} alt="QuoteGen" style={{ width: 48, marginBottom: 20, objectFit: "contain" }} />
-      <div style={{ fontSize: 16, fontWeight: 600, color: "#f87171", marginBottom: 6 }}>Invalid quote link</div>
-      <div style={{ fontSize: 13, color: "#9ca3af", textAlign: "center" }}>This link appears broken or expired. Ask your freelancer to resend it.</div>
+      <div style={logoBadge}>
+        <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      </div>
+      <div style={{ fontSize: 16, fontWeight: 600, color: C.danger, marginBottom: 6 }}>Invalid quote link</div>
+      <div style={{ fontSize: 13, color: C.textMuted, textAlign: "center" }}>This link appears broken or expired. Ask your provider to resend it.</div>
     </div>
   );
 
-  if (!data) return <div style={center}><div style={{ fontSize: 13, color: "#9ca3af" }}>Loading...</div></div>;
+  if (!data) return <div style={center}><div style={{ fontSize: 13, color: C.textMuted }}>Loading...</div></div>;
+
+  const answers = data.answers || {};
+  const quote = data.quote || {};
+  const profile = data.profile || null;
+  const currency = data.currency || answers.currency || "INR";
 
   const mode = answers?.mode || "freelancer";
   const MODE_PORTAL_LABELS = {
@@ -75,132 +83,145 @@ export default function ClientPortal() {
 
   if (submitted) return (
     <div style={center}>
-      <img src={logo} alt="QuoteGen" style={{ width: 48, marginBottom: 20, objectFit: "contain" }} />
+      <div style={logoBadge}>
+        <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      </div>
       <div style={{
         width: 48, height: 48, borderRadius: "50%", marginBottom: 16,
-        background: status === "accepted" ? "#0d2e1f" : "#2e1212",
-        border: `1px solid ${status === "accepted" ? "#10b981" : "#f87171"}`,
+        background: status === "accepted" ? C.successGlow : C.dangerGlow,
+        border: `1px solid ${status === "accepted" ? C.success : C.danger}`,
         display: "flex", alignItems: "center", justifyContent: "center",
-        fontSize: 20, color: status === "accepted" ? "#10b981" : "#f87171"
+        fontSize: 20, color: status === "accepted" ? C.success : C.danger
       }}>
         {status === "accepted" ? "✓" : "✕"}
       </div>
-      <div style={{ fontSize: 18, fontWeight: 700, color: "#f3f4f6", marginBottom: 6 }}>
+      <div style={{ fontSize: 18, fontWeight: 700, color: C.text, marginBottom: 6 }}>
         {status === "accepted" ? "Quote accepted" : "Quote declined"}
       </div>
-      <div style={{ fontSize: 13, color: "#9ca3af", textAlign: "center", lineHeight: 1.6, maxWidth: 320, marginBottom: 16 }}>
+      <div style={{ fontSize: 13, color: C.textSub, textAlign: "center", lineHeight: 1.6, maxWidth: 340, marginBottom: 16 }}>
         {status === "accepted"
           ? `Your acceptance has been recorded. ${freelancer} will be in touch shortly.`
           : `Your feedback has been recorded. ${freelancer} will reach out to discuss.`
         }
       </div>
       {note && (
-        <div style={{ background: "#12152e", border: "1px solid #1e2140", borderRadius: 6, padding: "10px 14px", fontSize: 13, color: "#9ca3af", maxWidth: 320, width: "100%" }}>
-          <div style={{ fontSize: 11, color: "#6b7280", marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.4 }}>Your note</div>
+        <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 8, padding: "12px 14px", fontSize: 13, color: C.textSub, maxWidth: 340, width: "100%" }}>
+          <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.4 }}>Your note</div>
           {note}
         </div>
       )}
       {freelancerEmail && (
-        <div style={{ marginTop: 20, fontSize: 12, color: "#6b7280" }}>
-          Questions? <a href={`mailto:${freelancerEmail}`} style={{ color: "#6c63ff" }}>{freelancerEmail}</a>
+        <div style={{ marginTop: 20, fontSize: 12, color: C.textMuted }}>
+          Questions? <a href={`mailto:${freelancerEmail}`} style={{ color: C.text, fontWeight: 600 }}>{freelancerEmail}</a>
         </div>
       )}
     </div>
   );
 
   return (
-    <div style={{ background: "#FAF6F0", minHeight: "100vh", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", color: "#1E1E24" }}>
+    <div style={{ background: C.base, minHeight: "100vh", fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", color: C.text }}>
 
       {/* Header */}
-      <div style={{ background: "#FFFFFF", borderBottom: "1px solid rgba(30,30,36,0.08)", padding: "14px 32px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div style={{ background: C.surface, borderBottom: `1px solid ${C.surfaceBorder}`, padding: "14px 24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {profile?.logo
-            ? <img src={profile.logo} alt="logo" style={{ width: 28, height: 28, objectFit: "contain", borderRadius: 4 }} />
-            : <img src={logo} alt="QuoteGen" style={{ width: 28, height: 28, objectFit: "contain" }} />
+            ? <img src={profile.logo} alt="logo" style={{ width: 30, height: 30, objectFit: "contain", borderRadius: 6 }} />
+            : (
+              <div style={{ width: 30, height: 30, borderRadius: 7, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              </div>
+            )
           }
           <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: "#1E1E24" }}>{freelancer}</div>
-            {freelancerEmail && <div style={{ fontSize: 11, color: "#8C8B99" }}>{freelancerEmail}</div>}
+            <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{freelancer}</div>
+            {freelancerEmail && <div style={{ fontSize: 11, color: C.textMuted }}>{freelancerEmail}</div>}
           </div>
         </div>
         <div style={{ textAlign: "right" }}>
-          <div style={{ fontSize: 11, color: "#8C8B99" }}>Quote ID</div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "#1E1E24", fontVariantNumeric: "tabular-nums" }}>{answers.quoteId}</div>
+          <div style={{ fontSize: 11, color: C.textMuted }}>Quote ID</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: C.text, fontVariantNumeric: "tabular-nums" }}>{answers.quoteId}</div>
         </div>
       </div>
 
-      <div style={{ maxWidth: 700, margin: "0 auto", padding: "32px 24px" }}>
+      <div style={{ maxWidth: 740, margin: "0 auto", padding: "28px 16px 48px" }}>
 
         {/* Hero */}
-        <div style={{ background: "linear-gradient(135deg, #FFF5F7, #FDE8EC)", border: "1px solid rgba(238,101,122,0.2)", borderRadius: 12, padding: "28px 24px", marginBottom: 16, textAlign: "center" }}>
-          <div style={{ fontSize: 11, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 8, fontWeight: 700 }}>
+        <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 12, padding: "28px 20px", marginBottom: 16, textAlign: "center" }}>
+          <div style={{ fontSize: 11.5, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 8, fontWeight: 600 }}>
             {answers.projectName || quote.serviceLabel}
           </div>
-          <div style={{ fontSize: 44, fontWeight: 800, color: "#10b981", letterSpacing: -1, marginBottom: 4, fontVariantNumeric: "tabular-nums" }}>
+          <div className="hero-amount" style={{ fontSize: 42, fontWeight: 800, color: C.text, letterSpacing: -1, marginBottom: 4, fontVariantNumeric: "tabular-nums" }}>
             {fmt(quote.total, currency)}
           </div>
-          <div style={{ fontSize: 13, color: "#5C5B66", marginBottom: 4 }}>{quote.baseTypeLabel}{quote.timeline ? ` · ${quote.timeline}` : ""}</div>
+          <div style={{ fontSize: 13, color: C.textSub, marginBottom: 4 }}>{quote.baseTypeLabel}{quote.timeline ? ` · ${quote.timeline}` : ""}</div>
           {answers.clientName && (
-            <div style={{ fontSize: 13, color: "#5C5B66" }}>
+            <div style={{ fontSize: 13, color: C.textSub }}>
               Prepared for <strong>{answers.clientName}</strong>{answers.clientCompany ? ` · ${answers.clientCompany}` : ""}
             </div>
           )}
-          <div style={{ marginTop: 12, display: "inline-block", background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 4, padding: "4px 12px", fontSize: 12, color: "#8C8B99" }}>
+          <div style={{ marginTop: 12, display: "inline-block", background: C.base, border: `1px solid ${C.surfaceBorder}`, borderRadius: 6, padding: "4px 12px", fontSize: 12, color: C.textMuted }}>
             Valid until {quote.validUntil}
           </div>
         </div>
 
+        {answers.notes && (
+          <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "18px 20px", marginBottom: 16 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 }}>Note from {freelancer}</div>
+            <div style={{ fontSize: 13.5, color: C.textSub, lineHeight: 1.65, whiteSpace: "pre-wrap" }}>{answers.notes}</div>
+          </div>
+        )}
+
         <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
 
           {/* Breakdown */}
-          <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "20px" }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Price Breakdown</div>
+          <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px" }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Price Breakdown</div>
             <Row label={`Base — ${quote.baseTypeLabel}`} value={fmt(quote.basePrice, currency)} />
             {quote.pagesCost > 0 && answers.service === "website" && <Row label="Pages" value={`+${fmt(quote.pagesCost, currency)}`} />}
-            {quote.selectedAddons.map((a, i) => <Row key={i} label={`${a.icon} ${a.label}`} value={`+${fmt(a.cost, currency)}`} />)}
+            {(quote.selectedAddons || []).map((a, i) => <Row key={i} label={`${a.icon} ${a.label}`} value={`+${fmt(a.cost, currency)}`} />)}
             {quote.lineItemTotal > 0 && <Row label="Line items" value={`+${fmt(quote.lineItemTotal, currency)}`} />}
             {quote.discount > 0 && <Row label={`Discount (${quote.discountPct}%)`} value={`−${fmt(quote.discount, currency)}`} />}
             {quote.gst > 0 && <Row label="GST (18%)" value={`+${fmt(quote.gst, currency)}`} />}
-            <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 10, marginTop: 4 }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: "#1E1E24" }}>Total</span>
-              <span style={{ fontSize: 16, fontWeight: 800, color: "#10b981", fontVariantNumeric: "tabular-nums" }}>{fmt(quote.total, currency)}</span>
+            <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 12, marginTop: 4 }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>Total</span>
+              <span style={{ fontSize: 16, fontWeight: 800, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.total, currency)}</span>
             </div>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             {/* Payment */}
-            <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "20px" }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Payment</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ background: "#FAF6F0", borderRadius: 6, padding: "10px 12px", border: "1px solid rgba(30,30,36,0.08)" }}>
-                  <div style={{ fontSize: 11, color: "#8C8B99", marginBottom: 2 }}>Advance ({quote.advancePct}%)</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: "#10b981", fontVariantNumeric: "tabular-nums" }}>{fmt(quote.advanceAmount, currency)}</div>
+            <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px" }}>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Payment</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div style={{ background: C.base, borderRadius: 8, padding: "10px 12px", border: `1px solid ${C.surfaceBorder}` }}>
+                  <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 2 }}>Advance ({quote.advancePct}%)</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.advanceAmount, currency)}</div>
                 </div>
-                <div style={{ background: "#FAF6F0", borderRadius: 6, padding: "10px 12px", border: "1px solid rgba(30,30,36,0.08)" }}>
-                  <div style={{ fontSize: 11, color: "#8C8B99", marginBottom: 2 }}>On Delivery ({100 - quote.advancePct}%)</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: "#EE657A", fontVariantNumeric: "tabular-nums" }}>{fmt(quote.remainingAmount, currency)}</div>
+                <div style={{ background: C.base, borderRadius: 8, padding: "10px 12px", border: `1px solid ${C.surfaceBorder}` }}>
+                  <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 2 }}>On Delivery ({100 - quote.advancePct}%)</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.remainingAmount, currency)}</div>
                 </div>
               </div>
               {answers.paymentDetails && (
-                <div style={{ marginTop: 10, fontSize: 12, color: "#5C5B66" }}>Pay via: {answers.paymentDetails}</div>
+                <div style={{ marginTop: 10, fontSize: 12, color: C.textSub }}>Pay via: {answers.paymentDetails}</div>
               )}
             </div>
 
             {/* Packages */}
-            <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "20px" }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Package Options</div>
-              {quote.tierComparison.map(t => (
+            <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px" }}>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Package Options</div>
+              {(quote.tierComparison || []).map(t => (
                 <div key={t.key} style={{
                   display: "flex", justifyContent: "space-between",
-                  padding: "7px 10px", borderRadius: 5, marginBottom: 5,
-                  background: t.key === "standard" ? "#FFF5F7" : "transparent",
-                  border: `1px solid ${t.key === "standard" ? "rgba(238,101,122,0.2)" : "transparent"}`,
+                  padding: "8px 10px", borderRadius: 6, marginBottom: 4,
+                  background: t.key === "standard" ? C.surfaceHigh : "transparent",
+                  border: `1px solid ${t.key === "standard" ? C.surfaceBorderHover : "transparent"}`,
                 }}>
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: "#1E1E24" }}>{t.label}</div>
-                    <div style={{ fontSize: 11, color: "#8C8B99" }}>{t.desc}</div>
+                    <div style={{ fontSize: 12.5, fontWeight: 600, color: C.text }}>{t.label}</div>
+                    <div style={{ fontSize: 11, color: C.textMuted }}>{t.desc}</div>
                   </div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#1E1E24", fontVariantNumeric: "tabular-nums" }}>{fmt(t.total, currency)}</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(t.total, currency)}</div>
                 </div>
               ))}
             </div>
@@ -209,41 +230,41 @@ export default function ClientPortal() {
 
         {/* Project details */}
         {(answers.projectDescription || answers.scopeIncluded || answers.scopeExcluded || answers.deliverables) && (
-          <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "20px", marginBottom: 16 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>{portalLabels.projectSection}</div>
-            {answers.projectDescription && <p style={{ fontSize: 13, color: "#5C5B66", lineHeight: 1.7, marginBottom: 14 }}>{answers.projectDescription}</p>}
+          <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px", marginBottom: 16 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>{portalLabels.projectSection}</div>
+            {answers.projectDescription && <p style={{ fontSize: 13.5, color: C.textSub, lineHeight: 1.65, marginBottom: 14 }}>{answers.projectDescription}</p>}
             <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-              {answers.startDate && <div><div style={{ fontSize: 11, color: "#8C8B99", marginBottom: 2 }}>Start</div><div style={{ fontSize: 13, color: "#1E1E24" }}>{answers.startDate}</div></div>}
-              {answers.endDate && <div><div style={{ fontSize: 11, color: "#8C8B99", marginBottom: 2 }}>Est. Completion</div><div style={{ fontSize: 13, color: "#1E1E24" }}>{answers.endDate}</div></div>}
+              {answers.startDate && <div><div style={{ fontSize: 11, color: C.textMuted, marginBottom: 2 }}>Start</div><div style={{ fontSize: 13, color: C.text }}>{answers.startDate}</div></div>}
+              {answers.endDate && <div><div style={{ fontSize: 11, color: C.textMuted, marginBottom: 2 }}>Est. Completion</div><div style={{ fontSize: 13, color: C.text }}>{answers.endDate}</div></div>}
             </div>
             {answers.scopeIncluded && (
               <div style={{ marginTop: 14 }}>
-                <div style={{ fontSize: 11, color: "#10b981", fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 }}>{portalLabels.includedLabel}</div>
-                <div style={{ fontSize: 13, color: "#5C5B66", whiteSpace: "pre-wrap", lineHeight: 1.7, background: "#FAF6F0", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 5, padding: "10px 12px" }}>{answers.scopeIncluded}</div>
+                <div style={{ fontSize: 11, color: C.success, fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 }}>{portalLabels.includedLabel}</div>
+                <div style={{ fontSize: 13, color: C.textSub, whiteSpace: "pre-wrap", lineHeight: 1.65, background: C.base, border: `1px solid ${C.surfaceBorder}`, borderRadius: 6, padding: "10px 12px" }}>{answers.scopeIncluded}</div>
               </div>
             )}
             {answers.scopeExcluded && (
               <div style={{ marginTop: 12 }}>
-                <div style={{ fontSize: 11, color: "#EF4444", fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 }}>Not Included</div>
-                <div style={{ fontSize: 13, color: "#5C5B66", whiteSpace: "pre-wrap", lineHeight: 1.7, background: "#FAF6F0", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 5, padding: "10px 12px" }}>{answers.scopeExcluded}</div>
+                <div style={{ fontSize: 11, color: C.danger, fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 }}>Not Included</div>
+                <div style={{ fontSize: 13, color: C.textSub, whiteSpace: "pre-wrap", lineHeight: 1.65, background: C.base, border: `1px solid ${C.surfaceBorder}`, borderRadius: 6, padding: "10px 12px" }}>{answers.scopeExcluded}</div>
               </div>
             )}
             {answers.deliverables && (
               <div style={{ marginTop: 12 }}>
-                <div style={{ fontSize: 11, color: "#8C8B99", fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 }}>{portalLabels.deliverablesLabel}</div>
-                <div style={{ fontSize: 13, color: "#5C5B66", whiteSpace: "pre-wrap", lineHeight: 1.7, background: "#FAF6F0", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 5, padding: "10px 12px" }}>{answers.deliverables}</div>
+                <div style={{ fontSize: 11, color: C.textMuted, fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 }}>{portalLabels.deliverablesLabel}</div>
+                <div style={{ fontSize: 13, color: C.textSub, whiteSpace: "pre-wrap", lineHeight: 1.65, background: C.base, border: `1px solid ${C.surfaceBorder}`, borderRadius: 6, padding: "10px 12px" }}>{answers.deliverables}</div>
               </div>
             )}
           </div>
         )}
 
         {/* Features */}
-        {quote.selectedAddons.length > 0 && (
-          <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "20px", marginBottom: 16 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>{portalLabels.addonsSection}</div>
+        {(quote.selectedAddons || []).length > 0 && (
+          <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px", marginBottom: 16 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>{portalLabels.addonsSection}</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {quote.selectedAddons.map((a, i) => (
-                <span key={i} style={{ background: "#FAF6F0", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 4, padding: "4px 10px", fontSize: 12, color: "#5C5B66" }}>
+                <span key={i} style={{ background: C.base, border: `1px solid ${C.surfaceBorder}`, borderRadius: 6, padding: "4px 10px", fontSize: 12, color: C.textSub }}>
                   {a.icon} {a.label}
                 </span>
               ))}
@@ -253,15 +274,15 @@ export default function ClientPortal() {
 
         {/* Milestones */}
         {(answers.milestones || []).length > 0 && (
-          <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "20px", marginBottom: 16 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Milestones</div>
+          <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px", marginBottom: 16 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Milestones</div>
             {answers.milestones.map((m, i) => (
-              <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "9px 0", borderBottom: i < answers.milestones.length - 1 ? "1px solid rgba(30,30,36,0.08)" : "none" }}>
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "9px 0", borderBottom: i < answers.milestones.length - 1 ? `1px solid ${C.surfaceBorder}` : "none" }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 500, color: "#1E1E24" }}>{m.name || `Milestone ${i + 1}`}</div>
-                  {m.date && <div style={{ fontSize: 11, color: "#8C8B99" }}>{m.date}</div>}
+                  <div style={{ fontSize: 13, fontWeight: 500, color: C.text }}>{m.name || `Milestone ${i + 1}`}</div>
+                  {m.date && <div style={{ fontSize: 11, color: C.textMuted }}>{m.date}</div>}
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: "#EE657A", fontVariantNumeric: "tabular-nums" }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: C.text, fontVariantNumeric: "tabular-nums" }}>
                   {m.amount ? fmt(parseFloat(m.amount), currency) : "—"}
                 </div>
               </div>
@@ -271,18 +292,18 @@ export default function ClientPortal() {
 
         {/* Terms */}
         {answers.termsText && (
-          <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "20px", marginBottom: 16 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Terms & Conditions</div>
-            <div style={{ fontSize: 12, color: "#5C5B66", lineHeight: 1.9, whiteSpace: "pre-wrap", background: "#FAF6F0", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 5, padding: "12px 14px" }}>
+          <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px", marginBottom: 16 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Terms & Conditions</div>
+            <div style={{ fontSize: 12, color: C.textSub, lineHeight: 1.85, whiteSpace: "pre-wrap", background: C.base, border: `1px solid ${C.surfaceBorder}`, borderRadius: 6, padding: "12px 14px" }}>
               {answers.termsText}
             </div>
           </div>
         )}
 
         {/* Accept / Reject */}
-        <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "24px", textAlign: "center" }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: "#1E1E24", marginBottom: 4 }}>Ready to proceed?</div>
-          <div style={{ fontSize: 13, color: "#8C8B99", marginBottom: 24 }}>
+        <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "24px", textAlign: "center" }}>
+          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 4 }}>Ready to proceed?</div>
+          <div style={{ fontSize: 13, color: C.textMuted, marginBottom: 20 }}>
             Review the quote above and let {freelancer} know your decision.
           </div>
 
@@ -294,27 +315,27 @@ export default function ClientPortal() {
                 placeholder="Tell us what you'd like changed..."
                 rows={3}
                 style={{
-                  width: "100%", padding: "9px 11px", borderRadius: 5,
-                  border: "1px solid rgba(30,30,36,0.12)", background: "#FAF6F0", color: "#1E1E24", fontSize: 13,
+                  width: "100%", padding: "10px 12px", borderRadius: 8,
+                  border: `1px solid ${C.surfaceBorderHover}`, background: C.base, color: C.text, fontSize: 13.5,
                   fontFamily: "inherit", resize: "vertical",
                   marginBottom: 10, boxSizing: "border-box", outline: "none",
                 }}
               />
               <div style={{ display: "flex", gap: 8 }}>
-                <button onClick={() => { setShowNote(false); setStatus(null); }} style={ghostBtn}>Cancel</button>
-                <button onClick={() => finalSubmit("rejected", note)} style={rejectBtn}>Submit</button>
+                <button type="button" onClick={() => { setShowNote(false); setStatus(null); }} style={ghostBtn}>Cancel</button>
+                <button type="button" onClick={() => finalSubmit("rejected", note)} style={rejectBtn}>Submit</button>
               </div>
             </div>
           ) : (
             <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
-              <button onClick={() => { setStatus("rejected"); setShowNote(true); }} style={rejectBtn}>Decline</button>
-              <button onClick={() => finalSubmit("accepted", "")} style={acceptBtn}>Accept Quote</button>
+              <button type="button" onClick={() => { setStatus("rejected"); setShowNote(true); }} style={rejectBtn}>Decline</button>
+              <button type="button" onClick={() => finalSubmit("accepted", "")} style={acceptBtn}>Accept Quote</button>
             </div>
           )}
         </div>
 
-        <div style={{ textAlign: "center", marginTop: 24, fontSize: 11, color: "#8C8B99" }}>
-          Powered by QuoteGen
+        <div style={{ textAlign: "center", marginTop: 24, fontSize: 11, color: C.textMuted }}>
+          Powered by DealDraft
         </div>
       </div>
     </div>
@@ -322,25 +343,28 @@ export default function ClientPortal() {
 }
 
 const center = {
-  minHeight: "100vh", background: "#FAF6F0",
+  minHeight: "100vh", background: C.base,
   display: "flex", flexDirection: "column",
   alignItems: "center", justifyContent: "center",
-  fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   padding: 24,
 };
+const logoBadge = {
+  width: 52, height: 52, borderRadius: 12, overflow: "hidden",
+  display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 18,
+};
 const acceptBtn = {
-  padding: "10px 24px", borderRadius: 6, border: "none",
-  background: "linear-gradient(135deg, #EE657A, #F48B9B)", color: "#fff",
-  fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
-  boxShadow: "0 4px 14px rgba(238,101,122,0.3)"
+  padding: "10px 24px", borderRadius: 8, border: "none",
+  background: C.accent, color: "#fff",
+  fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
 };
 const rejectBtn = {
-  padding: "10px 24px", borderRadius: 6, border: "1px solid rgba(239,68,68,0.3)",
-  background: "#FFFFFF", color: "#EF4444", fontSize: 14, fontWeight: 600,
+  padding: "10px 24px", borderRadius: 8, border: "1px solid rgba(220,38,38,0.3)",
+  background: "#FFFFFF", color: C.danger, fontSize: 14, fontWeight: 600,
   cursor: "pointer", fontFamily: "inherit"
 };
 const ghostBtn  = {
-  flex: 1, padding: "9px", borderRadius: 6, border: "1px solid rgba(30,30,36,0.12)",
-  background: "transparent", color: "#5C5B66", fontSize: 13, cursor: "pointer",
+  flex: 1, padding: "9px", borderRadius: 8, border: `1px solid ${C.surfaceBorderHover}`,
+  background: "transparent", color: C.textSub, fontSize: 13, cursor: "pointer",
   fontFamily: "inherit"
 };

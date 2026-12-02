@@ -46,7 +46,7 @@ const ALLOWED_ANSWER_KEYS = [
   "scopeIncluded","scopeExcluded","deliverables","contentWriting","pageCount",
   "extraRevisionCost","paymentDueDays","paymentDetails","latePaymentCharge",
   "latePaymentGrace","termsText","cancellationPolicy","confidentialityClause",
-  "includeApproval","notes","quoteId",
+  "includeApproval","notes","internalNotes","validityDays","quoteId",
   // addons — website
   "responsive","adminPanel","backend","paymentGateway","auth","cms","whatsapp",
   "thirdPartyApi","seo","multiLanguage","livechat","analytics","hosting",
@@ -83,9 +83,9 @@ export function fmt(amount, currency = "INR") {
   return "₹" + rounded.toLocaleString("en-IN");
 }
 
-export function getValidityDate() {
+export function getValidityDate(days = 30) {
   const d = new Date();
-  d.setDate(d.getDate() + 30);
+  d.setDate(d.getDate() + clamp(days, 1, 365));
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 }
 export function getTodayDate() {
@@ -201,7 +201,7 @@ export function calculateQuote(answers) {
     tierComparison,
     serviceLabel: service.label,
     baseTypeLabel: baseConfig?.label || "",
-    validUntil: getValidityDate(),
+    validUntil: getValidityDate(answers.validityDays ?? 30),
     createdOn: getTodayDate(),
     advancePct, advanceAmount, remainingAmount,
   };
@@ -246,6 +246,23 @@ const PROFILE_KEY   = "quotegen_profile";
 const TEMPLATES_KEY = "quotegen_templates";
 const PIN_KEY       = "quotegen_pin";
 const SEEN_KEY      = "quotegen_seen";
+const PREFS_KEY     = "quotegen_prefs";
+
+export function loadPreferences() {
+  try {
+    return JSON.parse(localStorage.getItem(PREFS_KEY) || "null") || {
+      currency: "INR",
+      includeGst: false,
+      advancePct: 50,
+      validityDays: 30,
+    };
+  } catch {
+    return { currency: "INR", includeGst: false, advancePct: 50, validityDays: 30 };
+  }
+}
+export function savePreferences(prefs) {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); return true; } catch { return false; }
+}
 
 // Save quote — strip logo from history entry to avoid storage bomb
 export function saveQuoteToHistory(answers, quote, quoteId, mode) {

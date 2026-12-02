@@ -1,4 +1,4 @@
-# ⚡ QuoteGen
+# DealDraft
 
 **Professional quotation tool for freelancers, agencies, consultants and contractors.**
 

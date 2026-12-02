@@ -84,7 +84,7 @@ export default function QuoteHistory({ onClose, onLoadQuote }) {
                         <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>
                           {item.clientName !== "—" ? item.clientName : "Draft"}
                         </span>
-                        <span style={{ fontSize: 10, background: C.surfaceHigh, color: C.accentLight, padding: "2px 6px", borderRadius: 4, fontWeight: 600, border: `1px solid ${C.surfaceBorder}` }}>
+                        <span style={{ fontSize: 10.5, background: C.surfaceHigh, color: C.textSub, padding: "2px 6px", borderRadius: 4, fontWeight: 600, border: `1px solid ${C.surfaceBorder}`, fontVariantNumeric: "tabular-nums" }}>
                           {item.id}
                         </span>
                       </div>

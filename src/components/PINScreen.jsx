@@ -11,16 +11,9 @@ function FullPageWrapper({ children }) {
       minHeight: "100vh", background: C.base,
       display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center",
-      padding: "40px 24px", fontFamily: ff,
-      position: "relative", overflow: "hidden",
+      padding: "32px 20px", fontFamily: ff,
     }}>
-      {/* Glow */}
-      <div style={{
-        position: "absolute", width: 500, height: 500, borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(238,101,122,0.12) 0%, transparent 70%)",
-        top: "50%", left: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none",
-      }} />
-      <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 340, display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <div style={{ width: "100%", maxWidth: 320, display: "flex", flexDirection: "column", alignItems: "center" }}>
         {children}
       </div>
     </div>
@@ -30,19 +23,16 @@ function FullPageWrapper({ children }) {
 function PINDots({ length, filled, shake }) {
   return (
     <div style={{
-      display: "flex", gap: 14, justifyContent: "center", margin: "28px 0",
+      display: "flex", gap: 14, justifyContent: "center", margin: "24px 0",
       transform: shake ? "translateX(6px)" : "none",
       transition: "transform 0.05s",
     }}>
       {Array.from({ length }).map((_, i) => (
         <div key={i} style={{
-          width: 14, height: 14, borderRadius: "50%",
-          background: i < filled
-            ? C.accentGrad
-            : "transparent",
+          width: 13, height: 13, borderRadius: "50%",
+          background: i < filled ? C.accent : "transparent",
           border: `2px solid ${i < filled ? C.accent : C.surfaceBorderHover}`,
           transition: "all 0.15s",
-          boxShadow: i < filled ? `0 0 10px ${C.accentGlow}` : "none",
         }} />
       ))}
     </div>
@@ -54,17 +44,17 @@ function PINPad({ onPress }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, width: "100%" }}>
       {keys.map((k, i) => (
-        <button key={i} onClick={() => k && onPress(k)} disabled={!k} style={{
-          height: 58, borderRadius: 10,
+        <button type="button" key={i} onClick={() => k && onPress(k)} disabled={!k} style={{
+          height: 56, borderRadius: 9,
           border: k ? `1px solid ${C.surfaceBorder}` : "none",
           background: k ? C.surface : "transparent",
           color: k === "⌫" ? C.textMuted : C.text,
-          fontSize: k === "⌫" ? 20 : 22, fontWeight: k === "⌫" ? 400 : 500,
+          fontSize: k === "⌫" ? 19 : 21, fontWeight: k === "⌫" ? 400 : 500,
           cursor: k ? "pointer" : "default",
           fontFamily: ff, opacity: k ? 1 : 0,
           transition: "background 0.1s, transform 0.08s",
         }}
-        onMouseDown={e => { if (k) { e.currentTarget.style.background = C.surfaceHigh; e.currentTarget.style.transform = "scale(0.95)"; } }}
+        onMouseDown={e => { if (k) { e.currentTarget.style.background = C.surfaceHigh; e.currentTarget.style.transform = "scale(0.96)"; } }}
         onMouseUp={e => { if (k) { e.currentTarget.style.background = C.surface; e.currentTarget.style.transform = "scale(1)"; } }}
         >
           {k}
@@ -74,7 +64,6 @@ function PINPad({ onPress }) {
   );
 }
 
-// ── Create PIN ─────────────────────────────────────────────────────────────────
 export function CreatePIN({ onDone }) {
   const [step, setStep]     = useState("create");
   const [first, setFirst]   = useState("");
@@ -95,42 +84,40 @@ export function CreatePIN({ onDone }) {
         if (step === "create") { setStep("confirm"); }
         else if (next === first) { await setPIN(first); onDone(); }
         else { setError("PINs don't match — try again."); setFirst(""); setSecond(""); setStep("create"); }
-      }, 300);
+      }, 260);
     }
   };
 
   return (
     <FullPageWrapper>
-      {/* Logo */}
       <div style={{
-        width: 56, height: 56, borderRadius: 14, marginBottom: 28,
-        background: C.accentGrad,
+        width: 52, height: 52, borderRadius: 12, marginBottom: 22,
+        overflow: "hidden",
         display: "flex", alignItems: "center", justifyContent: "center",
-        boxShadow: `0 0 30px ${C.accentGlow}`,
       }}>
-        <img src={logo} alt="QuoteGen" style={{ width: 34, objectFit: "contain" }} />
+        <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </div>
 
-      <div style={{ fontSize: 22, fontWeight: 700, color: C.text, textAlign: "center", marginBottom: 6, letterSpacing: -0.5 }}>
+      <div style={{ fontSize: 21, fontWeight: 700, color: C.text, textAlign: "center", marginBottom: 6, letterSpacing: -0.4 }}>
         {step === "create" ? "Create a PIN" : "Confirm PIN"}
       </div>
       <div style={{ fontSize: 13, color: C.textMuted, textAlign: "center", marginBottom: 4 }}>
-        {step === "create" ? "Set a 4-digit PIN to protect your quotes" : "Re-enter your PIN to confirm"}
+        {step === "create" ? "Set a 4-digit PIN to lock your quotes" : "Re-enter your PIN to confirm"}
       </div>
 
       <PINDots length={4} filled={current.length} />
       {error && (
         <div style={{
           fontSize: 12, color: C.danger, marginBottom: 14, textAlign: "center",
-          background: C.dangerGlow, padding: "6px 16px", borderRadius: 6,
-          border: `1px solid rgba(239,68,68,0.2)`,
+          background: C.dangerGlow, padding: "6px 14px", borderRadius: 6,
+          border: `1px solid rgba(220,38,38,0.2)`,
         }}>{error}</div>
       )}
 
       <PINPad onPress={handlePress} />
 
-      <button onClick={onDone} style={{
-        marginTop: 24, background: "transparent", border: "none",
+      <button type="button" onClick={onDone} style={{
+        marginTop: 22, background: "transparent", border: "none",
         color: C.textMuted, fontSize: 13, cursor: "pointer", fontFamily: ff,
         textDecoration: "underline", textDecorationColor: C.surfaceBorderHover,
       }}>
@@ -140,7 +127,6 @@ export function CreatePIN({ onDone }) {
   );
 }
 
-// ── Enter PIN ──────────────────────────────────────────────────────────────────
 export function EnterPIN({ onSuccess }) {
   const [input, setInput]       = useState("");
   const [error, setError]       = useState("");
@@ -162,45 +148,44 @@ export function EnterPIN({ onSuccess }) {
         setShake(true); setTimeout(() => setShake(false), 400);
         setInput("");
         setError(n >= 5 ? "Too many attempts." : `Incorrect PIN. ${5 - n} attempt${5 - n !== 1 ? "s" : ""} left.`);
-      }, 200);
+      }, 180);
     }
   };
 
   return (
     <FullPageWrapper>
       <div style={{
-        width: 56, height: 56, borderRadius: 14, marginBottom: 28,
-        background: C.accentGrad,
+        width: 52, height: 52, borderRadius: 12, marginBottom: 22,
+        overflow: "hidden",
         display: "flex", alignItems: "center", justifyContent: "center",
-        boxShadow: `0 0 30px ${C.accentGlow}`,
       }}>
-        <img src={logo} alt="QuoteGen" style={{ width: 34, objectFit: "contain" }} />
+        <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </div>
 
-      <div style={{ fontSize: 22, fontWeight: 700, color: C.text, textAlign: "center", marginBottom: 6, letterSpacing: -0.5 }}>
+      <div style={{ fontSize: 21, fontWeight: 700, color: C.text, textAlign: "center", marginBottom: 6, letterSpacing: -0.4 }}>
         Welcome back
       </div>
       <div style={{ fontSize: 13, color: C.textMuted, textAlign: "center", marginBottom: 4 }}>
-        Enter your PIN to unlock QuoteGen
+        Enter your PIN to unlock DealDraft
       </div>
 
       <PINDots length={4} filled={input.length} shake={shake} />
       {error && (
         <div style={{
           fontSize: 12, color: C.danger, marginBottom: 14, textAlign: "center",
-          background: C.dangerGlow, padding: "6px 16px", borderRadius: 6,
-          border: `1px solid rgba(239,68,68,0.2)`,
+          background: C.dangerGlow, padding: "6px 14px", borderRadius: 6,
+          border: `1px solid rgba(220,38,38,0.2)`,
         }}>{error}</div>
       )}
 
       <PINPad onPress={handlePress} />
 
       {attempts >= 5 && (
-        <button onClick={() => { clearPIN(); window.location.reload(); }} style={{
+        <button type="button" onClick={() => { clearPIN(); window.location.reload(); }} style={{
           marginTop: 20, background: "transparent",
-          border: `1px solid rgba(239,68,68,0.3)`, color: C.danger,
+          border: `1px solid rgba(220,38,38,0.3)`, color: C.danger,
           fontSize: 12, cursor: "pointer", fontFamily: ff,
-          padding: "7px 16px", borderRadius: 7, transition: "all 0.15s",
+          padding: "7px 16px", borderRadius: 7,
         }}>
           Reset PIN
         </button>

@@ -179,15 +179,18 @@ MODE_NAV_LABELS.consultant = MODE_NAV_LABELS.business;
 export function getNavForMode(mode) {
   const labels = MODE_NAV_LABELS[mode] || MODE_NAV_LABELS.freelancer;
   return [
-    { id: "profile",    label: labels.profile,    icon: "◈",  group: "setup"  },
-    { id: "client",     label: labels.client,     icon: "⊕",  group: "quote"  },
-    { id: "project",    label: labels.project,    icon: "⊞",  group: "quote"  },
-    { id: "pricing",    label: labels.pricing,    icon: "◇",  group: "quote"  },
-    { id: "payment",    label: labels.payment,    icon: "⊟",  group: "quote"  },
-    { id: "milestones", label: labels.milestones, icon: "◎",  group: "quote"  },
-    { id: "terms",      label: labels.terms,      icon: "≡",  group: "quote"  },
-    { id: "preview",    label: labels.preview,    icon: "↗",  group: "export" },
-    { id: "templates",  label: labels.templates,  icon: "⊟",  group: "tools"  },
-    { id: "history",    label: labels.history,    icon: "⊙",  group: "tools"  },
+    { id: "profile",     label: labels.profile,       icon: "◈", group: "setup"  },
+    { id: "preferences", label: "Preferences & PIN",  icon: "⚙", group: "setup"  },
+    { id: "client",      label: labels.client,        icon: "⊕", group: "quote"  },
+    { id: "project",     label: labels.project,       icon: "⊞", group: "quote"  },
+    { id: "pricing",     label: labels.pricing,       icon: "◇", group: "quote"  },
+    { id: "payment",     label: labels.payment,       icon: "⊟", group: "quote"  },
+    { id: "milestones",  label: labels.milestones,    icon: "◎", group: "quote"  },
+    { id: "notes",       label: "Notes & Validity",   icon: "¶", group: "quote"  },
+    { id: "terms",       label: labels.terms,         icon: "≡", group: "quote"  },
+    { id: "preview",     label: labels.preview,       icon: "↗", group: "export" },
+    { id: "templates",   label: labels.templates,     icon: "⊟", group: "tools"  },
+    { id: "history",     label: labels.history,       icon: "⊙", group: "tools"  },
+    { id: "backup",      label: "Backup & Data",      icon: "⇄", group: "tools"  },
   ];
-}
+}
