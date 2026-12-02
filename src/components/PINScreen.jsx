@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import logo from "../quotelogo.png";
 import { setPIN, verifyPIN, clearPIN } from "../utils/calculate";
 import { C } from "./UI";
@@ -39,23 +39,24 @@ function PINDots({ length, filled, shake }) {
   );
 }
 
-function PINPad({ onPress }) {
+function PINPad({ onPress, disabled = false }) {
   const keys = ["1","2","3","4","5","6","7","8","9","","0","⌫"];
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, width: "100%" }}>
       {keys.map((k, i) => (
-        <button type="button" key={i} onClick={() => k && onPress(k)} disabled={!k} style={{
+        <button type="button" key={i} onClick={() => !disabled && k && onPress(k)} disabled={!k || disabled} style={{
           height: 56, borderRadius: 9,
           border: k ? `1px solid ${C.surfaceBorder}` : "none",
           background: k ? C.surface : "transparent",
           color: k === "⌫" ? C.textMuted : C.text,
           fontSize: k === "⌫" ? 19 : 21, fontWeight: k === "⌫" ? 400 : 500,
-          cursor: k ? "pointer" : "default",
-          fontFamily: ff, opacity: k ? 1 : 0,
-          transition: "background 0.1s, transform 0.08s",
+          cursor: !k ? "default" : disabled ? "not-allowed" : "pointer",
+          fontFamily: ff, opacity: !k ? 0 : disabled ? 0.4 : 1,
+          userSelect: "none", WebkitUserSelect: "none",
+          transition: "background 0.1s, transform 0.08s, opacity 0.15s",
         }}
-        onMouseDown={e => { if (k) { e.currentTarget.style.background = C.surfaceHigh; e.currentTarget.style.transform = "scale(0.96)"; } }}
-        onMouseUp={e => { if (k) { e.currentTarget.style.background = C.surface; e.currentTarget.style.transform = "scale(1)"; } }}
+        onMouseDown={e => { if (k && !disabled) { e.currentTarget.style.background = C.surfaceHigh; e.currentTarget.style.transform = "scale(0.96)"; } }}
+        onMouseUp={e => { if (k && !disabled) { e.currentTarget.style.background = C.surface; e.currentTarget.style.transform = "scale(1)"; } }}
         >
           {k}
         </button>
@@ -127,13 +128,46 @@ export function CreatePIN({ onDone }) {
   );
 }
 
+const LOCK_UNTIL_KEY = "quotegen_pin_lock_until";
+const ATTEMPTS_KEY   = "quotegen_pin_attempts";
+const MAX_ATTEMPTS   = 5;
+const LOCK_SECONDS   = 30;
+
 export function EnterPIN({ onSuccess }) {
-  const [input, setInput]       = useState("");
-  const [error, setError]       = useState("");
-  const [shake, setShake]       = useState(false);
-  const [attempts, setAttempts] = useState(0);
+  const [input, setInput] = useState("");
+  const [shake, setShake] = useState(false);
+  const [attempts, setAttempts] = useState(() => {
+    try { return parseInt(localStorage.getItem(ATTEMPTS_KEY) || "0", 10) || 0; } catch { return 0; }
+  });
+  const [lockUntil, setLockUntil] = useState(() => {
+    try { return parseInt(localStorage.getItem(LOCK_UNTIL_KEY) || "0", 10) || 0; } catch { return 0; }
+  });
+  const [now, setNow] = useState(() => Date.now());
+  const [error, setError] = useState("");
+
+  const cooldown = lockUntil > now ? Math.ceil((lockUntil - now) / 1000) : 0;
+  const locked = cooldown > 0 || attempts >= MAX_ATTEMPTS;
+
+  useEffect(() => {
+    if (lockUntil <= Date.now()) return undefined;
+    const id = setInterval(() => {
+      const ts = Date.now();
+      setNow(ts);
+      if (ts >= lockUntil) {
+        try {
+          localStorage.removeItem(LOCK_UNTIL_KEY);
+          localStorage.removeItem(ATTEMPTS_KEY);
+        } catch {}
+        setLockUntil(0);
+        setAttempts(0);
+        setError("");
+      }
+    }, 500);
+    return () => clearInterval(id);
+  }, [lockUntil]);
 
   const handlePress = (k) => {
+    if (locked) return;
     setError("");
     if (k === "⌫") { setInput(p => p.slice(0, -1)); return; }
     if (input.length >= 4) return;
@@ -142,15 +176,35 @@ export function EnterPIN({ onSuccess }) {
     if (next.length === 4) {
       setTimeout(async () => {
         const ok = await verifyPIN(next);
-        if (ok) { onSuccess(); return; }
+        if (ok) {
+          try {
+            localStorage.removeItem(LOCK_UNTIL_KEY);
+            localStorage.removeItem(ATTEMPTS_KEY);
+          } catch {}
+          onSuccess();
+          return;
+        }
         const n = attempts + 1;
         setAttempts(n);
+        try { localStorage.setItem(ATTEMPTS_KEY, String(n)); } catch {}
         setShake(true); setTimeout(() => setShake(false), 400);
         setInput("");
-        setError(n >= 5 ? "Too many attempts." : `Incorrect PIN. ${5 - n} attempt${5 - n !== 1 ? "s" : ""} left.`);
+        if (n >= MAX_ATTEMPTS) {
+          const until = Date.now() + LOCK_SECONDS * 1000;
+          setLockUntil(until);
+          setNow(Date.now());
+          try { localStorage.setItem(LOCK_UNTIL_KEY, String(until)); } catch {}
+          setError("");
+        } else {
+          setError(`Incorrect PIN. ${MAX_ATTEMPTS - n} attempt${MAX_ATTEMPTS - n !== 1 ? "s" : ""} left.`);
+        }
       }, 180);
     }
   };
+
+  const displayError = cooldown > 0
+    ? `Too many attempts. Try again in ${cooldown}s or reset PIN.`
+    : error;
 
   return (
     <FullPageWrapper>
@@ -170,18 +224,25 @@ export function EnterPIN({ onSuccess }) {
       </div>
 
       <PINDots length={4} filled={input.length} shake={shake} />
-      {error && (
+      {displayError && (
         <div style={{
           fontSize: 12, color: C.danger, marginBottom: 14, textAlign: "center",
           background: C.dangerGlow, padding: "6px 14px", borderRadius: 6,
           border: `1px solid rgba(220,38,38,0.2)`,
-        }}>{error}</div>
+        }}>{displayError}</div>
       )}
 
-      <PINPad onPress={handlePress} />
+      <PINPad onPress={handlePress} disabled={locked} />
 
-      {attempts >= 5 && (
-        <button type="button" onClick={() => { clearPIN(); window.location.reload(); }} style={{
+      {locked && (
+        <button type="button" onClick={() => {
+          clearPIN();
+          try {
+            localStorage.removeItem(LOCK_UNTIL_KEY);
+            localStorage.removeItem(ATTEMPTS_KEY);
+          } catch {}
+          window.location.reload();
+        }} style={{
           marginTop: 20, background: "transparent",
           border: `1px solid rgba(220,38,38,0.3)`, color: C.danger,
           fontSize: 12, cursor: "pointer", fontFamily: ff,

@@ -48,6 +48,20 @@ const DEFAULT_ANSWERS = {
 const MODE_KEY = "quotegen_mode";
 const ff = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
+function buildInitialAnswers(targetMode) {
+  const m = targetMode || "freelancer";
+  const prefs = loadPreferences();
+  return {
+    ...DEFAULT_ANSWERS,
+    currency: prefs.currency || "INR",
+    includeGst: !!prefs.includeGst,
+    advancePct: prefs.advancePct ?? 50,
+    validityDays: prefs.validityDays ?? 30,
+    mode: m,
+    service: getDefaultServiceForMode(m),
+  };
+}
+
 function LiveSummaryRail({ quote, currency, setActive }) {
   if (!quote) {
     return (
@@ -163,18 +177,7 @@ export default function App() {
   const [screen,  setScreen]  = useState("splash");
   const [mode,    setMode]    = useState(savedMode || null);
   const [active,  setActive]  = useState("profile");
-  const [answers, setAnswers] = useState(() => {
-    const prefs = loadPreferences();
-    return {
-      ...DEFAULT_ANSWERS,
-      currency: prefs.currency || "INR",
-      includeGst: !!prefs.includeGst,
-      advancePct: prefs.advancePct ?? 50,
-      validityDays: prefs.validityDays ?? 30,
-      mode: savedMode || "freelancer",
-      service: getDefaultServiceForMode(savedMode || "freelancer"),
-    };
-  });
+  const [answers, setAnswers] = useState(() => buildInitialAnswers(savedMode));
   const [profile, setProfile] = useState(() => loadFreelancerProfile());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState({ setup: true, quote: true, export: true, tools: false });
@@ -200,26 +203,11 @@ export default function App() {
   const handleModeSelect = (m) => {
     localStorage.setItem(MODE_KEY, m);
     setMode(m);
-    const defaultSvc = getDefaultServiceForMode(m);
-    setAnswers({
-      ...DEFAULT_ANSWERS,
-      mode: m,
-      service: defaultSvc,
-    });
+    setAnswers(buildInitialAnswers(m));
     setScreen("app");
   };
   const handleNewQuote = () => {
-    const defaultSvc = getDefaultServiceForMode(mode);
-    const prefs = loadPreferences();
-    setAnswers({
-      ...DEFAULT_ANSWERS,
-      currency: prefs.currency || "INR",
-      includeGst: !!prefs.includeGst,
-      advancePct: prefs.advancePct ?? 50,
-      validityDays: prefs.validityDays ?? 30,
-      mode,
-      service: defaultSvc,
-    });
+    setAnswers(buildInitialAnswers(mode));
     setActive("client");
     setSidebarOpen(false);
   };
@@ -247,7 +235,7 @@ export default function App() {
       case "payment":     return <PaymentTerms answers={answers} setAnswers={setAnswers} />;
       case "milestones":  return <Milestones answers={answers} setAnswers={setAnswers} />;
       case "notes":       return <QuoteNotes answers={answers} setAnswers={setAnswers} />;
-      case "terms":       return <TermsConditions answers={answers} setAnswers={setAnswers} />;
+      case "terms":       return <TermsConditions answers={answers} setAnswers={setAnswers} profile={profile} />;
       case "preview":     return <PreviewExport answers={answers} setAnswers={setAnswers} profile={profile} onNew={handleNewQuote} setActive={setActive} />;
       case "templates":   return <Templates answers={answers} setAnswers={setAnswers} onLoad={handleLoadTemplate} />;
       case "history":     return <QuoteHistory onClose={() => setActive("client")} onLoadQuote={handleLoadHistory} />;
@@ -448,7 +436,7 @@ export default function App() {
 
         {/* Bottom lock */}
         <div style={{ padding: "12px 14px 16px", borderTop: `1px solid ${C.surfaceBorder}` }}>
-          <button type="button" onClick={() => { setScreen("pin_enter"); setSidebarOpen(false); }} style={{
+          <button type="button" onClick={() => { setScreen(getPIN() ? "pin_enter" : "pin_create"); setSidebarOpen(false); }} style={{
             width: "100%", padding: "8px 0", borderRadius: 8,
             border: `1px solid ${C.surfaceBorder}`, background: C.surface,
             color: C.textSub, fontSize: 12, fontWeight: 500,

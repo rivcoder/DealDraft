@@ -2,9 +2,9 @@ import { useState } from "react";
 import { SectionTitle, TextArea, Card, CardTitle, Btn, Toggle, C } from "../components/UI";
 import { MODE_NAV_LABELS } from "../data/pricingLoader";
 
-const DEFAULT_TERMS = (answers) => {
+const DEFAULT_TERMS = (answers, profile) => {
   const mode = answers.mode || "freelancer";
-  const freelancer = answers.freelancerName || "The Service Provider";
+  const freelancer = profile?.company || profile?.name || answers.freelancerName || "The Service Provider";
   const extra = answers.extraRevisionCost ? `₹${Number(answers.extraRevisionCost).toLocaleString("en-IN")}` : "an agreed rate";
   const revisions = answers.revisions || "2";
   const late = answers.latePaymentCharge ? `${answers.latePaymentCharge}%` : "2%";
@@ -139,13 +139,13 @@ Estimated delivery dates are subject to timely client feedback and approval. Del
 Any disputes will first be attempted to be resolved amicably. This agreement is governed by the laws of India.`;
 };
 
-export default function TermsConditions({ answers, setAnswers }) {
+export default function TermsConditions({ answers, setAnswers, profile }) {
   const set = (k, v) => setAnswers(a => ({ ...a, [k]: v }));
   const [resetConfirm, setResetConfirm] = useState(false);
 
   const handleReset = () => {
     if (resetConfirm) {
-      set("termsText", DEFAULT_TERMS(answers));
+      set("termsText", DEFAULT_TERMS(answers, profile));
       setResetConfirm(false);
     } else {
       setResetConfirm(true);
@@ -156,7 +156,7 @@ export default function TermsConditions({ answers, setAnswers }) {
   // Auto-populate if empty
   const terms = answers.termsText !== undefined
     ? answers.termsText
-    : DEFAULT_TERMS(answers);
+    : DEFAULT_TERMS(answers, profile);
 
   const mode = answers.mode || "freelancer";
   const navInfo = MODE_NAV_LABELS[mode] || MODE_NAV_LABELS.freelancer;

@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { SectionTitle, Card, CardTitle, Btn, C } from "../components/UI";
 import {
+  clamp,
   getQuoteHistory,
   getTemplates,
   loadFreelancerProfile,
@@ -9,6 +10,31 @@ import {
   savePreferences,
   sanitizeTemplateAnswers,
 } from "../utils/calculate";
+
+const PROFILE_TEXT_FIELDS = ["name", "company", "email", "phone", "website", "gst"];
+const SAFE_RASTER_DATA_URL = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i;
+
+function sanitizeProfile(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const clean = { name: "", company: "", email: "", phone: "", website: "", gst: "", logo: null };
+  PROFILE_TEXT_FIELDS.forEach(k => {
+    if (typeof raw[k] === "string") clean[k] = raw[k];
+  });
+  if (typeof raw.logo === "string" && SAFE_RASTER_DATA_URL.test(raw.logo)) {
+    clean.logo = raw.logo;
+  }
+  return clean;
+}
+
+function sanitizePreferences(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  return {
+    currency: raw.currency === "USD" ? "USD" : "INR",
+    includeGst: !!raw.includeGst,
+    advancePct: clamp(raw.advancePct ?? 50, 0, 100),
+    validityDays: clamp(raw.validityDays ?? 30, 1, 365),
+  };
+}
 
 export default function BackupData({ setProfile }) {
   const fileRef = useRef();
@@ -46,12 +72,14 @@ export default function BackupData({ setProfile }) {
         const parsed = JSON.parse(ev.target.result);
         if (!parsed || typeof parsed !== "object") throw new Error("Invalid backup format.");
 
-        if (parsed.profile && typeof parsed.profile === "object") {
-          saveFreelancerProfile(parsed.profile);
-          if (setProfile) setProfile(parsed.profile);
+        const cleanProfile = sanitizeProfile(parsed.profile);
+        if (cleanProfile) {
+          saveFreelancerProfile(cleanProfile);
+          if (setProfile) setProfile(cleanProfile);
         }
-        if (parsed.preferences && typeof parsed.preferences === "object") {
-          savePreferences(parsed.preferences);
+        const cleanPrefs = sanitizePreferences(parsed.preferences);
+        if (cleanPrefs) {
+          savePreferences(cleanPrefs);
         }
         if (Array.isArray(parsed.templates)) {
           const cleanTemplates = parsed.templates
@@ -59,13 +87,19 @@ export default function BackupData({ setProfile }) {
             .slice(0, 15)
             .map(t => ({
               name: t.name,
-              savedAt: t.savedAt || Date.now(),
+              savedAt: typeof t.savedAt === "number" ? t.savedAt : Date.now(),
               answers: sanitizeTemplateAnswers(t.answers),
             }));
           localStorage.setItem("quotegen_templates", JSON.stringify(cleanTemplates));
         }
         if (Array.isArray(parsed.history)) {
-          const cleanHistory = parsed.history.slice(0, 20);
+          const cleanHistory = parsed.history
+            .filter(h => h && typeof h === "object" && typeof h.id === "string" && isFinite(h.total))
+            .slice(0, 20)
+            .map(h => ({
+              ...h,
+              answers: h.answers ? { ...sanitizeTemplateAnswers(h.answers), mode: h.answers.mode } : {},
+            }));
           localStorage.setItem("quotegen_history", JSON.stringify(cleanHistory));
         }
         setStatus({ type: "success", text: "Backup restored successfully." });
