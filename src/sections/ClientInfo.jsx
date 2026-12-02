@@ -1,8 +1,11 @@
 import { SectionTitle, TextInput, Card, C } from "../components/UI";
 import { validateEmail, validatePhone } from "../utils/calculate";
+import { MODE_NAV_LABELS } from "../data/pricingLoader";
 
 export default function ClientInfo({ answers, setAnswers }) {
   const set = (k, v) => setAnswers(a => ({ ...a, [k]: v }));
+  const mode = answers.mode || "freelancer";
+  const navInfo = MODE_NAV_LABELS[mode] || MODE_NAV_LABELS.freelancer;
   const errors = {
     clientEmail: validateEmail(answers.clientEmail),
     clientPhone: validatePhone(answers.clientPhone),
@@ -10,7 +13,7 @@ export default function ClientInfo({ answers, setAnswers }) {
 
   return (
     <div>
-      <SectionTitle sub="Who is this quote for?">Client Information</SectionTitle>
+      <SectionTitle sub="Who is this quote for?">{navInfo.client}</SectionTitle>
 
       <Card style={{ marginBottom: 16 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: C.accentLight, marginBottom: 14, letterSpacing: 1, textTransform: "uppercase" }}>

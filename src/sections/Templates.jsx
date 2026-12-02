@@ -2,7 +2,19 @@ import { useState } from "react";
 import { SectionTitle, Card, CardTitle, TextInput, Btn, C } from "../components/UI";
 import { getTemplates, saveTemplate, deleteTemplate } from "../utils/calculate";
 
+const TEMPLATE_PLACEHOLDERS = {
+  freelancer: "e.g. Standard Website Package",
+  business: "e.g. Executive Strategy Package",
+  consultant: "e.g. Executive Strategy Package",
+  contractor: "e.g. Commercial Renovation Package",
+  product: "e.g. Bulk Product Supply Order",
+  agency: "e.g. Q4 Brand & Ad Campaign",
+  custom: "e.g. Custom Quote Template",
+};
+
 export default function Templates({ answers, setAnswers, onLoad }) {
+  const mode = answers?.mode || localStorage.getItem("quotegen_mode") || "freelancer";
+  const ph = TEMPLATE_PLACEHOLDERS[mode] || TEMPLATE_PLACEHOLDERS.freelancer;
   const [templates, setTemplates] = useState(getTemplates());
   const [newName, setNewName] = useState("");
   const [saved, setSaved] = useState("");
@@ -45,7 +57,7 @@ export default function Templates({ answers, setAnswers, onLoad }) {
           <TextInput
             value={newName}
             onChange={setNewName}
-            placeholder="e.g. Standard Website Package"
+            placeholder={ph}
           />
           <Btn
             onClick={handleSave}

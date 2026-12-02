@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SERVICES as DEFAULT_SERVICES, TIMELINE as DEFAULT_TIMELINE } from "../data/pricing";
-import { getPricingForMode } from "../data/pricingLoader";
+import { getPricingForMode, MODE_NAV_LABELS } from "../data/pricingLoader";
 import { calculateQuote, fmt } from "../utils/calculate";
 import {
   SectionTitle, TextInput, SelectInput, ChoiceCard, FeatureToggle,
@@ -14,8 +14,19 @@ const LINE_ITEM_TYPES = [
   { value: "custom", label: "Custom", icon: "✏️" },
 ];
 
-function LineItemRow({ item, index, onChange, onDelete }) {
+const LINE_ITEM_PLACEHOLDERS = {
+  freelancer: "e.g. Frontend development & animation",
+  business: "e.g. Executive Strategy & Advisory Session",
+  consultant: "e.g. Executive Strategy & Advisory Session",
+  contractor: "e.g. Electrical Fixtures & Cable Supply",
+  product: "e.g. Custom Foil Stamping / Engraving",
+  agency: "e.g. Influencer Outreach Management",
+  custom: "e.g. Additional Service",
+};
+
+function LineItemRow({ item, index, onChange, onDelete, mode }) {
   const set = (k, v) => onChange(index, { ...item, [k]: v });
+  const ph = LINE_ITEM_PLACEHOLDERS[mode] || LINE_ITEM_PLACEHOLDERS.freelancer;
   return (
     <div style={{ background: C.surfaceHigh, borderRadius: 12, padding: 14, border: `1px solid ${C.surfaceBorder}`, marginBottom: 10 }}>
       <div style={{ display: "flex", gap: 10, marginBottom: 10, alignItems: "center" }}>
@@ -33,7 +44,7 @@ function LineItemRow({ item, index, onChange, onDelete }) {
 
       <TextInput
         label="Description" value={item.description || ""}
-        onChange={v => set("description", v)} placeholder="e.g. Frontend development"
+        onChange={v => set("description", v)} placeholder={ph}
       />
 
       <div style={{ marginTop: 10 }}>
@@ -69,11 +80,17 @@ function getLineItemTotal(item) {
 }
 
 export default function PricingSection({ answers, setAnswers, mode }) {
-  const { SERVICES, TIMELINE } = getPricingForMode(mode || "freelancer");
-  const set = (k, v) => setAnswers(a => ({ ...a, [k]: v }));
-  const service = SERVICES[answers.service];
+  const activeMode = mode || answers.mode || "freelancer";
+  const { SERVICES, TIMELINE } = getPricingForMode(activeMode);
+  const set = (k, v) => setAnswers(a => ({ ...a, mode: activeMode, [k]: v }));
+
+  let activeServiceKey = answers.service;
+  if (!activeServiceKey || !SERVICES[activeServiceKey]) {
+    activeServiceKey = Object.keys(SERVICES)[0];
+  }
+  const service = SERVICES[activeServiceKey];
   const currency = answers.currency || "INR";
-  const quote = calculateQuote(answers);
+  const quote = calculateQuote({ ...answers, mode: activeMode, service: activeServiceKey });
 
   const lineItems = answers.lineItems || [];
   const updateLineItem = (i, item) => {
@@ -84,9 +101,11 @@ export default function PricingSection({ answers, setAnswers, mode }) {
   const addLineItem = () => set("lineItems", [...lineItems, { type: "fixed", description: "", amount: "" }]);
   const deleteLineItem = (i) => set("lineItems", lineItems.filter((_, idx) => idx !== i));
 
+  const navInfo = MODE_NAV_LABELS[activeMode] || MODE_NAV_LABELS.freelancer;
+
   return (
     <div>
-      <SectionTitle sub="Base service + custom line items + discounts">Pricing</SectionTitle>
+      <SectionTitle sub={navInfo.pricingSub}>{navInfo.pricing}</SectionTitle>
 
       {/* Service picker */}
       <Card style={{ marginBottom: 16 }}>
@@ -95,8 +114,8 @@ export default function PricingSection({ answers, setAnswers, mode }) {
           {Object.entries(SERVICES).map(([key, s]) => (
             <ChoiceCard key={key}
               option={{ value: key, label: s.label, icon: s.icon }}
-              selected={answers.service === key}
-              onClick={() => setAnswers(a => ({ ...a, service: key, baseType: null, pages: null, revisions: "2" }))}
+              selected={activeServiceKey === key}
+              onClick={() => setAnswers(a => ({ ...a, mode: activeMode, service: key, baseType: null, pages: null, revisions: "2" }))}
             />
           ))}
         </div>
@@ -159,7 +178,7 @@ export default function PricingSection({ answers, setAnswers, mode }) {
       )}
 
       {/* Revisions */}
-      {service?.revisions && (
+      {service?.revisions && Object.keys(service.revisions).length > 1 && (
         <Card style={{ marginBottom: 16 }}>
           <CardTitle>Revision Rounds</CardTitle>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -171,16 +190,18 @@ export default function PricingSection({ answers, setAnswers, mode }) {
               />
             ))}
           </div>
-          <div style={{ marginTop: 14 }}>
-            <TextInput
-              label="Extra revision cost (per additional round)"
-              value={answers.extraRevisionCost || ""}
-              onChange={v => set("extraRevisionCost", v)}
-              placeholder="e.g. 2000"
-              type="number"
-              hint="Shown in terms — charged if client exceeds included revisions"
-            />
-          </div>
+          {activeMode !== "business" && activeMode !== "consultant" && (
+            <div style={{ marginTop: 14 }}>
+              <TextInput
+                label="Extra revision cost (per additional round)"
+                value={answers.extraRevisionCost || ""}
+                onChange={v => set("extraRevisionCost", v)}
+                placeholder="e.g. 2000"
+                type="number"
+                hint="Shown in terms — charged if client exceeds included revisions"
+              />
+            </div>
+          )}
         </Card>
       )}
 
@@ -205,7 +226,7 @@ export default function PricingSection({ answers, setAnswers, mode }) {
           Mix hourly, fixed, and quantity items on top of your base service.
         </div>
         {lineItems.map((item, i) => (
-          <LineItemRow key={i} item={item} index={i} onChange={updateLineItem} onDelete={deleteLineItem} />
+          <LineItemRow key={i} item={item} index={i} onChange={updateLineItem} onDelete={deleteLineItem} mode={activeMode} />
         ))}
         <Btn onClick={addLineItem} variant="ghost" style={{ width: "100%", padding: 12 }}>
           + Add Line Item

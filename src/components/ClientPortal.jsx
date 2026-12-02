@@ -58,8 +58,19 @@ export default function ClientPortal() {
 
   if (!data) return <div style={center}><div style={{ fontSize: 13, color: "#9ca3af" }}>Loading...</div></div>;
 
-  const { answers, quote, profile, currency = "INR" } = data;
-  const freelancer = profile?.company || profile?.name || answers.freelancerName || "Freelancer";
+  const mode = answers?.mode || "freelancer";
+  const MODE_PORTAL_LABELS = {
+    freelancer: { role: "Freelancer / Developer", projectSection: "Project Details", includedLabel: "Included Scope", deliverablesLabel: "Deliverables", addonsSection: "Included Features & Add-ons" },
+    business: { role: "Consultant / Advisory Firm", projectSection: "Engagement & Scope Details", includedLabel: "Included Services & Scope", deliverablesLabel: "Key Deliverables & Reports", addonsSection: "Included Services & Support" },
+    consultant: { role: "Consultant / Advisory Firm", projectSection: "Engagement & Scope Details", includedLabel: "Included Services & Scope", deliverablesLabel: "Key Deliverables & Reports", addonsSection: "Included Services & Support" },
+    contractor: { role: "Contractor / Trade Firm", projectSection: "Work & Site Scope Details", includedLabel: "Included Work & Tasks", deliverablesLabel: "Handover & Certificates", addonsSection: "Included Scope & Extras" },
+    product: { role: "Store / Supplier", projectSection: "Order Details", includedLabel: "Product Batch & Specs", deliverablesLabel: "Physical Shipments", addonsSection: "Included Add-ons & Packaging" },
+    agency: { role: "Agency / Studio", projectSection: "Campaign & SOW Details", includedLabel: "Campaign Scope Included", deliverablesLabel: "Campaign Assets & Deliverables", addonsSection: "Included Services & Deliverables" },
+    custom: { role: "Provider / Business", projectSection: "Project Details", includedLabel: "Included Scope", deliverablesLabel: "Deliverables", addonsSection: "Included Add-ons" },
+  };
+  const portalLabels = MODE_PORTAL_LABELS[mode] || MODE_PORTAL_LABELS.freelancer;
+
+  const freelancer = profile?.company || profile?.name || answers.freelancerName || portalLabels.role;
   const freelancerEmail = profile?.email || answers.freelancerEmail || "";
 
   if (submitted) return (
@@ -128,7 +139,7 @@ export default function ClientPortal() {
           <div style={{ fontSize: 44, fontWeight: 800, color: "#10b981", letterSpacing: -1, marginBottom: 4, fontVariantNumeric: "tabular-nums" }}>
             {fmt(quote.total, currency)}
           </div>
-          <div style={{ fontSize: 13, color: "#5C5B66", marginBottom: 4 }}>{quote.baseTypeLabel} · {quote.timeline}</div>
+          <div style={{ fontSize: 13, color: "#5C5B66", marginBottom: 4 }}>{quote.baseTypeLabel}{quote.timeline ? ` · ${quote.timeline}` : ""}</div>
           {answers.clientName && (
             <div style={{ fontSize: 13, color: "#5C5B66" }}>
               Prepared for <strong>{answers.clientName}</strong>{answers.clientCompany ? ` · ${answers.clientCompany}` : ""}
@@ -145,7 +156,7 @@ export default function ClientPortal() {
           <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "20px" }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Price Breakdown</div>
             <Row label={`Base — ${quote.baseTypeLabel}`} value={fmt(quote.basePrice, currency)} />
-            {quote.pagesCost > 0 && <Row label="Pages" value={`+${fmt(quote.pagesCost, currency)}`} />}
+            {quote.pagesCost > 0 && answers.service === "website" && <Row label="Pages" value={`+${fmt(quote.pagesCost, currency)}`} />}
             {quote.selectedAddons.map((a, i) => <Row key={i} label={`${a.icon} ${a.label}`} value={`+${fmt(a.cost, currency)}`} />)}
             {quote.lineItemTotal > 0 && <Row label="Line items" value={`+${fmt(quote.lineItemTotal, currency)}`} />}
             {quote.discount > 0 && <Row label={`Discount (${quote.discountPct}%)`} value={`−${fmt(quote.discount, currency)}`} />}
@@ -199,7 +210,7 @@ export default function ClientPortal() {
         {/* Project details */}
         {(answers.projectDescription || answers.scopeIncluded || answers.scopeExcluded || answers.deliverables) && (
           <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "20px", marginBottom: 16 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Project Details</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>{portalLabels.projectSection}</div>
             {answers.projectDescription && <p style={{ fontSize: 13, color: "#5C5B66", lineHeight: 1.7, marginBottom: 14 }}>{answers.projectDescription}</p>}
             <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
               {answers.startDate && <div><div style={{ fontSize: 11, color: "#8C8B99", marginBottom: 2 }}>Start</div><div style={{ fontSize: 13, color: "#1E1E24" }}>{answers.startDate}</div></div>}
@@ -207,7 +218,7 @@ export default function ClientPortal() {
             </div>
             {answers.scopeIncluded && (
               <div style={{ marginTop: 14 }}>
-                <div style={{ fontSize: 11, color: "#10b981", fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 }}>Included</div>
+                <div style={{ fontSize: 11, color: "#10b981", fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 }}>{portalLabels.includedLabel}</div>
                 <div style={{ fontSize: 13, color: "#5C5B66", whiteSpace: "pre-wrap", lineHeight: 1.7, background: "#FAF6F0", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 5, padding: "10px 12px" }}>{answers.scopeIncluded}</div>
               </div>
             )}
@@ -219,7 +230,7 @@ export default function ClientPortal() {
             )}
             {answers.deliverables && (
               <div style={{ marginTop: 12 }}>
-                <div style={{ fontSize: 11, color: "#8C8B99", fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 }}>Deliverables</div>
+                <div style={{ fontSize: 11, color: "#8C8B99", fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 }}>{portalLabels.deliverablesLabel}</div>
                 <div style={{ fontSize: 13, color: "#5C5B66", whiteSpace: "pre-wrap", lineHeight: 1.7, background: "#FAF6F0", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 5, padding: "10px 12px" }}>{answers.deliverables}</div>
               </div>
             )}
@@ -229,7 +240,7 @@ export default function ClientPortal() {
         {/* Features */}
         {quote.selectedAddons.length > 0 && (
           <div style={{ background: "#FFFFFF", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 12, padding: "20px", marginBottom: 16 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Included Features</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#EE657A", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>{portalLabels.addonsSection}</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {quote.selectedAddons.map((a, i) => (
                 <span key={i} style={{ background: "#FAF6F0", border: "1px solid rgba(30,30,36,0.08)", borderRadius: 4, padding: "4px 10px", fontSize: 12, color: "#5C5B66" }}>

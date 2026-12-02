@@ -1,8 +1,20 @@
 import { SectionTitle, Card, CardTitle, TextInput, Btn, C } from "../components/UI";
 import { fmt, calculateQuote } from "../utils/calculate";
+import { MODE_NAV_LABELS } from "../data/pricingLoader";
 
-function MilestoneRow({ milestone, index, onChange, onDelete }) {
+const MILESTONE_PLACEHOLDERS = {
+  freelancer: "e.g. Design Approval",
+  business: "e.g. Discovery & Operational Audit",
+  consultant: "e.g. Discovery & Operational Audit",
+  contractor: "e.g. Site Prep & Foundation",
+  product: "e.g. Production & Quality Inspection",
+  agency: "e.g. Creative Concept Sign-Off",
+  custom: "e.g. Phase 1 Deliverable",
+};
+
+function MilestoneRow({ milestone, index, onChange, onDelete, mode }) {
   const set = (k, v) => onChange(index, { ...milestone, [k]: v });
+  const ph = MILESTONE_PLACEHOLDERS[mode] || MILESTONE_PLACEHOLDERS.freelancer;
   return (
     <div style={{ background: C.surfaceHigh, borderRadius: 12, padding: 14, border: `1px solid ${C.surfaceBorder}`, marginBottom: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
@@ -13,7 +25,7 @@ function MilestoneRow({ milestone, index, onChange, onDelete }) {
         }}>✕ Remove</button>
       </div>
       <div className="milestone-input-grid" style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 10 }}>
-        <TextInput label="Milestone Name" value={milestone.name || ""} onChange={v => set("name", v)} placeholder="e.g. Design Approval" />
+        <TextInput label="Milestone Name" value={milestone.name || ""} onChange={v => set("name", v)} placeholder={ph} />
         <TextInput label="Due Date" value={milestone.date || ""} onChange={v => set("date", v)} type="date" />
         <TextInput label="Amount (₹)" value={milestone.amount || ""} onChange={v => set("amount", v)} type="number" placeholder="15000" />
       </div>
@@ -61,9 +73,12 @@ export default function Milestones({ answers, setAnswers }) {
     })));
   };
 
+  const mode = answers.mode || "freelancer";
+  const navInfo = MODE_NAV_LABELS[mode] || MODE_NAV_LABELS.freelancer;
+
   return (
     <div>
-      <SectionTitle sub="Break the project into paid milestones">Milestones</SectionTitle>
+      <SectionTitle sub={navInfo.milestonesSub}>{navInfo.milestones}</SectionTitle>
 
       {/* Summary bar */}
       {total > 0 && milestones.length > 0 && (
@@ -99,7 +114,7 @@ export default function Milestones({ answers, setAnswers }) {
         </div>
       ) : (
         milestones.map((m, i) => (
-          <MilestoneRow key={i} milestone={m} index={i} onChange={updateMilestone} onDelete={deleteMilestone} />
+          <MilestoneRow key={i} milestone={m} index={i} onChange={updateMilestone} onDelete={deleteMilestone} mode={mode} />
         ))
       )}
 

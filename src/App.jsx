@@ -1,6 +1,6 @@
 import { useState, Component } from "react";
 import { loadFreelancerProfile, getPIN } from "./utils/calculate";
-import { MODE_LABELS, MODE_ICONS, findModeForService } from "./data/pricingLoader";
+import { MODE_LABELS, MODE_ICONS, findModeForService, getDefaultServiceForMode, getNavForMode } from "./data/pricingLoader";
 import { ErrorBoundaryFallback, C } from "./components/UI";
 import logo from "./quotelogo.png";
 import "./responsive.css";
@@ -26,19 +26,6 @@ class ErrorBoundary extends Component {
   static getDerivedStateFromError(e) { return { hasError: true, error: e }; }
   render() { return this.state.hasError ? <ErrorBoundaryFallback error={this.state.error} /> : this.props.children; }
 }
-
-const NAV = [
-  { id: "profile",    label: "My Profile",        icon: "◈",  group: "setup"  },
-  { id: "client",     label: "Client Info",        icon: "⊕",  group: "quote"  },
-  { id: "project",    label: "Project Details",    icon: "⊞",  group: "quote"  },
-  { id: "pricing",    label: "Pricing",            icon: "◇",  group: "quote"  },
-  { id: "payment",    label: "Payment Terms",      icon: "⊟",  group: "quote"  },
-  { id: "milestones", label: "Milestones",         icon: "◎",  group: "quote"  },
-  { id: "terms",      label: "Terms & Conditions", icon: "≡",  group: "quote"  },
-  { id: "preview",    label: "Preview & Export",   icon: "↗",  group: "export" },
-  { id: "templates",  label: "Templates",          icon: "⊟",  group: "tools"  },
-  { id: "history",    label: "Quote History",      icon: "⊙",  group: "tools"  },
-];
 
 const GROUPS = [
   { id: "setup",  label: "Setup"  },
@@ -70,6 +57,7 @@ export default function App() {
   const [answers, setAnswers] = useState(() => ({
     ...DEFAULT_ANSWERS,
     mode: savedMode || "freelancer",
+    service: getDefaultServiceForMode(savedMode || "freelancer"),
   }));
   const [profile, setProfile] = useState(() => loadFreelancerProfile());
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -83,10 +71,24 @@ export default function App() {
   const handleModeSelect = (m) => {
     localStorage.setItem(MODE_KEY, m);
     setMode(m);
-    setAnswers(a => ({ ...a, mode: m }));
+    const defaultSvc = getDefaultServiceForMode(m);
+    setAnswers({
+      ...DEFAULT_ANSWERS,
+      mode: m,
+      service: defaultSvc,
+    });
     setScreen("app");
   };
-  const handleNewQuote       = () => { setAnswers({ ...DEFAULT_ANSWERS, mode }); setActive("client"); setSidebarOpen(false); };
+  const handleNewQuote = () => {
+    const defaultSvc = getDefaultServiceForMode(mode);
+    setAnswers({
+      ...DEFAULT_ANSWERS,
+      mode,
+      service: defaultSvc,
+    });
+    setActive("client");
+    setSidebarOpen(false);
+  };
   const handleLoadTemplate   = (ta) => {
     const nm = ta.mode || findModeForService(ta.service) || mode;
     if (nm && nm !== mode) { localStorage.setItem(MODE_KEY, nm); setMode(nm); }
@@ -105,7 +107,7 @@ export default function App() {
 
   const renderSection = () => {
     switch (active) {
-      case "profile":    return <FreelancerProfile profile={profile} setProfile={setProfile} />;
+      case "profile":    return <FreelancerProfile profile={profile} setProfile={setProfile} mode={answers.mode || mode} />;
       case "client":     return <ClientInfo answers={answers} setAnswers={setAnswers} />;
       case "project":    return <ProjectDetails answers={answers} setAnswers={setAnswers} />;
       case "pricing":    return <PricingSection answers={answers} setAnswers={setAnswers} mode={mode} />;
@@ -124,8 +126,9 @@ export default function App() {
   if (screen === "pin_enter")  return <EnterPIN onSuccess={handlePINDone} />;
   if (screen === "mode")       return <ModeSelector onSelect={handleModeSelect} />;
 
+  const NAV         = getNavForMode(answers.mode || mode);
   const activeIndex = NAV.findIndex(n => n.id === active);
-  const currentNav  = NAV[activeIndex];
+  const currentNav  = NAV[activeIndex] || NAV[0];
   const modeLabel   = MODE_LABELS[mode] || "Freelancer";
   const modeIcon    = MODE_ICONS[mode]  || "🧑‍💻";
   const progress    = Math.round(((activeIndex + 1) / NAV.length) * 100);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { calculateQuote, fmt, generateWhatsAppMessage, generateEmailBody, generateTextQuote, saveQuoteToHistory, generateQuoteId, sanitize, sanitizeMultiline } from "../utils/calculate";
-import { Card, CardTitle, PriceRow, Btn, Divider } from "../components/UI";
+import { Card, CardTitle, PriceRow, Btn, Divider, C } from "../components/UI";
 
 // ── PDF Generator ─────────────────────────────────────────────────────────────
 function buildPDFHtml(answers, quote, currency, profile) {
@@ -27,6 +27,18 @@ function buildPDFHtml(answers, quote, currency, profile) {
   const scopeExcluded = sanitizeMultiline(answers.scopeExcluded || "");
   const deliverables  = sanitizeMultiline(answers.deliverables || "");
   const termsText     = sanitizeMultiline(answers.termsText || "");
+
+  const mode = answers.mode || "freelancer";
+  const MODE_PDF_LABELS = {
+    freelancer: { providerRole: "Freelancer / Developer", projectSection: "Project Details", sigRole: "Freelancer Signature", addonsSection: "Included Features & Add-ons" },
+    business: { providerRole: "Consultant / Advisory Firm", projectSection: "Engagement & Scope Details", sigRole: "Consultant Signature", addonsSection: "Included Services & Support" },
+    consultant: { providerRole: "Consultant / Advisory Firm", projectSection: "Engagement & Scope Details", sigRole: "Consultant Signature", addonsSection: "Included Services & Support" },
+    contractor: { providerRole: "Contractor / Trade Firm", projectSection: "Work & Site Scope Details", sigRole: "Contractor Signature", addonsSection: "Included Scope & Extras" },
+    product: { providerRole: "Store / Supplier", projectSection: "Order Details", sigRole: "Supplier Signature", addonsSection: "Included Add-ons & Packaging" },
+    agency: { providerRole: "Agency / Studio", projectSection: "Campaign & SOW Details", sigRole: "Agency Representative Signature", addonsSection: "Included Services & Add-ons" },
+    custom: { providerRole: "Provider / Business", projectSection: "Project Details", sigRole: "Provider Signature", addonsSection: "Included Add-ons" },
+  };
+  const pdfLabels = MODE_PDF_LABELS[mode] || MODE_PDF_LABELS.freelancer;
 
   const milestones    = answers.milestones || [];
   const platforms     = (answers.platforms || []).map(sanitize);
@@ -122,7 +134,7 @@ function buildPDFHtml(answers, quote, currency, profile) {
       ${answers.clientPhone ? `<div style="font-size:11px;color:#888">${sanitize(answers.clientPhone)}</div>` : ""}
     </div>
     <div class="info-block">
-      <div class="info-label">Freelancer / Agency</div>
+      <div class="info-label">${pdfLabels.providerRole}</div>
       <div class="info-value">${company || freelancer}</div>
       ${email ? `<div style="font-size:11px;color:#888;margin-top:2px">${email}</div>` : ""}
       ${gst ? `<div style="font-size:11px;color:#888">GST: ${gst}</div>` : ""}
@@ -133,7 +145,7 @@ function buildPDFHtml(answers, quote, currency, profile) {
 <!-- PROJECT DETAILS -->
 ${answers.projectDescription || answers.scopeIncluded || answers.deliverables ? `
 <div class="section">
-  <div class="section-title">Project Details</div>
+  <div class="section-title">${pdfLabels.projectSection}</div>
   ${projectDesc ? `<p style="margin-bottom:10px;line-height:1.7;color:#444">${projectDesc}</p>` : ""}
   <div class="two-col" style="margin-top:10px">
     ${answers.startDate ? `<div><div class="info-label">Start Date</div><div class="info-value">${sanitize(answers.startDate)}</div></div>` : ""}
@@ -150,7 +162,7 @@ ${answers.projectDescription || answers.scopeIncluded || answers.deliverables ? 
   <table>
     <tr><th>Item</th><th style="text-align:right">Amount</th></tr>
     <tr><td>Base — ${quote.baseTypeLabel}</td><td class="amount">${fmt(quote.basePrice, currency)}</td></tr>
-    ${quote.pagesCost > 0 ? `<tr><td>Pages</td><td class="amount">+${fmt(quote.pagesCost, currency)}</td></tr>` : ""}
+    ${quote.pagesCost > 0 && answers.service === "website" ? `<tr><td>Pages</td><td class="amount">+${fmt(quote.pagesCost, currency)}</td></tr>` : ""}
     ${quote.selectedAddons.map(a => `<tr><td>${sanitize(a.icon)} ${sanitize(a.label)}</td><td class="amount">+${fmt(a.cost, currency)}</td></tr>`).join("")}
     ${(answers.lineItems || []).map(item => {
       let amt = 0, desc = sanitize(item.description || "Line item");
@@ -215,7 +227,7 @@ ${milestones.length > 0 ? `
 <!-- INCLUDED FEATURES -->
 ${quote.selectedAddons.length > 0 ? `
 <div class="section">
-  <div class="section-title">Included Features</div>
+  <div class="section-title">${pdfLabels.addonsSection}</div>
   <div class="features">
     ${quote.selectedAddons.map(a => `<span class="tag">${sanitize(a.icon)} ${sanitize(a.label)}</span>`).join("")}
   </div>
@@ -247,7 +259,7 @@ ${includeApproval ? `
     </div>
     <div class="sig-block">
       <div class="sig-line"></div>
-      <div class="sig-label">Freelancer Signature</div>
+      <div class="sig-label">${pdfLabels.sigRole}</div>
     </div>
   </div>
 </div>` : ""}

@@ -1,5 +1,6 @@
 import { SectionTitle, Card, CardTitle, Slider, CheckboxGroup, TextInput, C } from "../components/UI";
 import { fmt, calculateQuote } from "../utils/calculate";
+import { MODE_NAV_LABELS } from "../data/pricingLoader";
 
 const PAYMENT_METHODS = [
   { value: "upi",    label: "UPI",           icon: "📲" },
@@ -12,6 +13,8 @@ const PAYMENT_METHODS = [
 
 export default function PaymentTerms({ answers, setAnswers }) {
   const set = (k, v) => setAnswers(a => ({ ...a, [k]: v }));
+  const mode = answers.mode || "freelancer";
+  const navInfo = MODE_NAV_LABELS[mode] || MODE_NAV_LABELS.freelancer;
   const quote       = calculateQuote(answers);
   const currency    = answers.currency || "INR";
   const advancePct  = answers.advancePct ?? 50;
@@ -20,7 +23,7 @@ export default function PaymentTerms({ answers, setAnswers }) {
 
   return (
     <div>
-      <SectionTitle sub="How and when you get paid">Payment Terms</SectionTitle>
+      <SectionTitle sub={navInfo.paymentSub}>{navInfo.payment}</SectionTitle>
 
       {/* Advance split */}
       <Card style={{ marginBottom: 16 }}>

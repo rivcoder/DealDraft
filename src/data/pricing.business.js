@@ -16,11 +16,6 @@ export const SERVICES = {
       presentation: { label: "Board Presentation", price: 12000, icon: "📊" },
       research: { label: "Market Research", price: 20000, icon: "🔍" },
     },
-    revisions: {
-      "1": { label: "1 Revision", price: 0 },
-      "2": { label: "2 Revisions", price: 5000 },
-      unlimited: { label: "Unlimited", price: 12000 },
-    },
   },
 
   coaching: {
@@ -37,9 +32,6 @@ export const SERVICES = {
       recording: { label: "Session Recordings", price: 5000, icon: "🎬" },
       assessment: { label: "Initial Assessment", price: 6000, icon: "📋" },
       certification: { label: "Certificate of Completion", price: 3000, icon: "🏆" },
-    },
-    revisions: {
-      none: { label: "No revisions needed", price: 0 },
     },
   },
 
@@ -58,11 +50,6 @@ export const SERVICES = {
       legalReview: { label: "Legal Review Coordination", price: 20000, icon: "⚖️" },
       changeManagement: { label: "Change Management Plan", price: 30000, icon: "🔄" },
     },
-    revisions: {
-      "1": { label: "1 Round", price: 0 },
-      "2": { label: "2 Rounds", price: 8000 },
-      "3": { label: "3 Rounds", price: 15000 },
-    },
   },
 
   retainer: {
@@ -78,16 +65,13 @@ export const SERVICES = {
       reporting: { label: "Monthly KPI Report", price: 8000, icon: "📊" },
       teamTraining: { label: "Team Training Session", price: 12000, icon: "👥" },
     },
-    revisions: {
-      included: { label: "Included", price: 0 },
-    },
   },
 };
 
 export const TIMELINE = {
-  flexible: { label: "Flexible", duration: "As needed", multiplier: 1.0, desc: "Best price" },
-  standard: { label: "Standard", duration: "2–4 weeks", multiplier: 1.1, desc: "+10%" },
-  urgent: { label: "Urgent", duration: "Within 1 week", multiplier: 1.4, desc: "+40%" },
+  standard: { label: "Standard Engagement", duration: "3–4 weeks", multiplier: 1.0, desc: "Standard advisory schedule" },
+  accelerated: { label: "Accelerated Audit", duration: "1–2 weeks", multiplier: 1.2, desc: "+20% priority rate" },
+  retainerPaced: { label: "Monthly Retainer", duration: "Ongoing / Monthly", multiplier: 1.0, desc: "Continuous strategic counsel" },
 };
 
 export const TIERS = {

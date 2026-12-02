@@ -1,12 +1,115 @@
 import { useState } from "react";
 import { SectionTitle, TextArea, Card, CardTitle, Btn, Toggle, C } from "../components/UI";
+import { MODE_NAV_LABELS } from "../data/pricingLoader";
 
 const DEFAULT_TERMS = (answers) => {
-  const freelancer = answers.freelancerName || "The Freelancer";
+  const mode = answers.mode || "freelancer";
+  const freelancer = answers.freelancerName || "The Service Provider";
   const extra = answers.extraRevisionCost ? `₹${Number(answers.extraRevisionCost).toLocaleString("en-IN")}` : "an agreed rate";
   const revisions = answers.revisions || "2";
   const late = answers.latePaymentCharge ? `${answers.latePaymentCharge}%` : "2%";
   const grace = answers.latePaymentGrace ? `${answers.latePaymentGrace} days` : "3 days";
+
+  if (mode === "business" || mode === "consultant") {
+    return `1. CONSULTING SCOPE & ADVISORY
+Services rendered by ${freelancer} are advisory and strategy-focused. Deliverables, duration, and workshops are strictly limited to the agreed quotation.
+
+2. PAYMENT TERMS & SCHEDULE
+Payment must be cleared as per the agreed schedule. ${freelancer} reserves the right to pause advisory sessions or delay final reports if payments are overdue.
+
+3. CONFIDENTIALITY & PROPRIETARY DATA
+Both parties agree to treat all business strategies, data, financial details, and trade secrets as strictly confidential.
+
+4. SESSION CANCELLATION & RESCHEDULING
+Advisory sessions or workshops must be rescheduled with at least 24 hours prior written notice. Uncancelled or last-minute cancellations will be billed at full rate.
+
+5. INTELLECTUAL PROPERTY & WORK PRODUCTS
+Frameworks, workshop slides, and reports created by ${freelancer} transfer for client internal usage upon full payment. Preliminary materials remain the property of ${freelancer}.
+
+6. CLIENT RESPONSIBILITIES & STAKEHOLDER ACCESS
+Timely access to stakeholders, organizational data, and approvals is required. Delays in client feedback will extend delivery timelines accordingly.
+
+7. LIMITATION OF LIABILITY
+Advisory recommendations are provided based on professional expertise. Commercial execution and business outcomes remain the sole responsibility of the client.
+
+8. GOVERNING LAW
+Any disputes will first be resolved amicably. This agreement is governed by the laws of India.`;
+  }
+
+  if (mode === "contractor") {
+    return `1. SCOPE OF WORK & SPECIFICATIONS
+All construction, interior, or civil work will be executed strictly as per the drawings, specifications, and scope detailed in this quotation.
+
+2. MATERIALS & MARKET PRICE VARIATIONS
+Materials will conform to the selected package quality (Economy, Standard, or Premium). Price variations in key raw materials (cement, steel, tiles) exceeding 5% will be adjusted mutually.
+
+3. PAYMENT & MILESTONE STAGES
+Payments are linked to defined site milestones as per schedule. Mobilization advance is non-refundable once site setup and material ordering commence.
+
+4. SITE ACCESS, WATER & POWER
+The client must provide unobstructed site access, continuous water, and electricity supply. Local municipal permits and approvals are the responsibility of the client unless explicitly contracted.
+
+5. REVISIONS & SITE CHANGE ORDERS
+Any layout modifications, structural changes, or material upgrades requested after work commences require a signed Change Order specifying cost and timeline extension.
+
+6. DELAYS & WEATHER
+${freelancer} is not responsible for site delays caused by adverse weather, unviable site conditions, delayed client selections, or external supply chain disruptions.
+
+7. WORKMANSHIP WARRANTY
+A warranty period of 6 months covers structural and execution defects from handover date. Damage due to misuse, unauthorized alterations, or third-party interference is excluded.
+
+8. GOVERNING LAW
+This agreement is governed by the laws of India.`;
+  }
+
+  if (mode === "product") {
+    return `1. PRODUCT SPECIFICATIONS & ORDER QUANTITY
+Products and quantities ordered are detailed in this quotation. Orders are manufactured or fulfilled based on approved specifications or trial samples.
+
+2. PRICING & PAYMENT TERMS
+Quoted prices are valid for 30 days. Advance or full payment as specified must be cleared prior to dispatch or custom production.
+
+3. SHIPPING, DELIVERY & INSURANCE
+Estimated delivery dates are provided in good faith. Shipping charges, freight insurance, and transit terms are detailed separately or billed at actuals.
+
+4. INSPECTION & DEFECT REPORTING
+The client must inspect shipments within 48 hours of delivery. Damaged units, shortages, or manufacturing defects must be reported in writing with photo evidence.
+
+5. RETURNS & REFUNDS
+Custom-branded, bulk wholesale, or digital products are non-refundable once production or delivery commences. Standard items require prior written return authorization.
+
+6. DIGITAL PRODUCT LICENSING (IF APPLICABLE)
+For digital products or software licenses, purchase grants a non-transferable, non-exclusive license for designated use only. Redistribution or resale is prohibited.
+
+7. LIMITATION OF LIABILITY
+${freelancer}'s total liability for defective products is strictly limited to replacement of defective units or refund of their net purchase price.
+
+8. GOVERNING LAW
+This agreement is governed by the laws of India.`;
+  }
+
+  if (mode === "agency") {
+    return `1. CAMPAIGN SCOPE & DELIVERABLES
+${freelancer} will execute campaign deliverables, creative assets, and marketing services as outlined in this quotation.
+
+2. RETAINER & MEDIA SPEND
+Retainer fees are payable in advance on the 1st of each billing cycle. Ad spend, media buying, and third-party vendor charges are paid directly by the client or funded in advance.
+
+3. REVISIONS & CREATIVE APPROVALS
+Included revision rounds apply per deliverable. Approvals must be communicated within 3 business days of presentation.
+
+4. INTELLECTUAL PROPERTY & BRAND ASSETS
+Final approved campaign assets transfer to the client upon full payment. Unused concepts, raw drafts, and working files remain agency property.
+
+5. THIRD-PARTY FEES
+Hosting, domain, API fees, ad network charges, and stock media licenses are third-party expenses and not included in agency service fees.
+
+6. TERMINATION
+Either party may terminate ongoing retainers with 30 days written notice. All work completed up to termination date will be invoiced and due immediately.
+
+7. GOVERNING LAW
+This agreement is governed by the laws of India.`;
+  }
 
   return `1. REVISIONS
 The client is entitled to ${revisions === "unlimited" ? "unlimited" : revisions} round(s) of revisions as included in this quote. Any revisions beyond this will be charged at ${extra} per round.
@@ -55,9 +158,12 @@ export default function TermsConditions({ answers, setAnswers }) {
     ? answers.termsText
     : DEFAULT_TERMS(answers);
 
+  const mode = answers.mode || "freelancer";
+  const navInfo = MODE_NAV_LABELS[mode] || MODE_NAV_LABELS.freelancer;
+
   return (
     <div>
-      <SectionTitle sub="Edit per client — auto-filled from your quote data">Terms & Conditions</SectionTitle>
+      <SectionTitle sub={navInfo.termsSub}>{navInfo.terms}</SectionTitle>
 
       <Card style={{ marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>

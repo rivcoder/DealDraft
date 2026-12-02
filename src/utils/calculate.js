@@ -98,24 +98,28 @@ export function generateQuoteId() {
 }
 
 export function calculateQuote(answers) {
-  let activeMode = answers.mode;
+  let activeMode = answers.mode || "freelancer";
   let pricing = getPricing(activeMode);
-  let service = pricing.SERVICES?.[answers.service];
+  let serviceKey = answers.service;
 
-  if (!service && answers.service) {
-    const detectedMode = findModeForService(answers.service);
-    if (detectedMode) {
-      activeMode = detectedMode;
-      pricing = getPricing(activeMode);
-      service = pricing.SERVICES?.[answers.service];
-    }
+  // Ensure serviceKey exists in activeMode's pricing.
+  // If answers.service is missing or belongs to another mode, default to activeMode's first service
+  if (!serviceKey || !pricing.SERVICES?.[serviceKey]) {
+    const keys = Object.keys(pricing.SERVICES || {});
+    if (keys.length > 0) serviceKey = keys[0];
   }
 
+  let service = pricing.SERVICES?.[serviceKey];
   if (!service) return null;
 
   const { SERVICES, TIMELINE, TIERS, USD_RATE } = pricing;
 
-  const baseConfig = service.base[answers.baseType];
+  // Ensure baseType is valid for service
+  let baseKey = answers.baseType;
+  if (!baseKey || !service.base?.[baseKey]) {
+    baseKey = Object.keys(service.base || {})[0];
+  }
+  const baseConfig = service.base?.[baseKey];
   const basePrice = baseConfig ? baseConfig.price : 0;
 
   // Pages cost (website only)
