@@ -1,5 +1,5 @@
 import { useState, useEffect, Component } from "react";
-import { loadFreelancerProfile, loadPreferences, getPIN, calculateQuote, fmt } from "./utils/calculate";
+import { loadFreelancerProfile, loadPreferences, getPIN, isPinResetPending, calculateQuote, fmt } from "./utils/calculate";
 import { MODE_LABELS, MODE_ICONS, findModeForService, getDefaultServiceForMode, getNavForMode } from "./data/pricingLoader";
 import { ErrorBoundaryFallback, C } from "./components/UI";
 import logo from "./quotelogo.png";
@@ -171,7 +171,6 @@ function LiveSummaryRail({ quote, currency, setActive }) {
 export default function App() {
   if (window.location.hash.length > 1) return <ClientPortal />;
 
-  const storedPIN = getPIN();
   const savedMode = localStorage.getItem(MODE_KEY);
 
   const [screen,  setScreen]  = useState("splash");
@@ -195,8 +194,9 @@ export default function App() {
   }, [sidebarOpen]);
 
   const handleSplashDone = () => {
-    if (storedPIN)  { setScreen("pin_enter"); return; }
-    if (!savedMode) { setScreen("pin_create"); return; }
+    if (isPinResetPending()) { setScreen("pin_reset"); return; }
+    if (getPIN())            { setScreen("pin_enter"); return; }
+    if (!savedMode)          { setScreen("pin_create"); return; }
     setScreen("app");
   };
   const handlePINDone    = () => { if (!savedMode) setScreen("mode"); else setScreen("app"); };
@@ -246,7 +246,8 @@ export default function App() {
 
   if (screen === "splash")     return <Splash onDone={handleSplashDone} />;
   if (screen === "pin_create") return <CreatePIN onDone={handlePINDone} />;
-  if (screen === "pin_enter")  return <EnterPIN onSuccess={handlePINDone} />;
+  if (screen === "pin_reset")  return <CreatePIN requireSetup onDone={handlePINDone} />;
+  if (screen === "pin_enter")  return <EnterPIN onSuccess={handlePINDone} onVerifiedReset={() => setScreen("pin_reset")} />;
   if (screen === "mode")       return <ModeSelector onSelect={handleModeSelect} />;
 
   const NAV         = getNavForMode(answers.mode || mode);

@@ -319,10 +319,22 @@ export function deleteTemplate(name) {
   try { localStorage.setItem(TEMPLATES_KEY, JSON.stringify(getTemplates().filter(t => t.name !== name))); } catch {}
 }
 
-// ── PIN helpers — PIN is hashed before storage, never stored plain ───────────
+// ── PIN & Recovery helpers — hashed before storage, never stored plain ────────
+const RECOVERY_KEY          = "quotegen_pin_recovery";
+const PIN_RESET_PENDING_KEY = "quotegen_pin_reset_pending";
+
 async function hashPIN(pin) {
   const encoder = new TextEncoder();
   const data = encoder.encode(pin + "quotegen_salt_v1");
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashRecoveryAnswer(answer) {
+  const normalized = String(answer || "").trim().toLowerCase();
+  const encoder = new TextEncoder();
+  const data = encoder.encode(normalized + "quotegen_recovery_salt_v1");
   const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
@@ -335,6 +347,7 @@ export async function setPIN(pin) {
   try {
     const hashed = await hashPIN(pin);
     localStorage.setItem(PIN_KEY, hashed);
+    localStorage.removeItem(PIN_RESET_PENDING_KEY);
   } catch {}
 }
 export async function verifyPIN(input) {
@@ -346,7 +359,58 @@ export async function verifyPIN(input) {
   } catch { return false; }
 }
 export function clearPIN() {
-  try { localStorage.removeItem(PIN_KEY); } catch {}
+  try {
+    localStorage.removeItem(PIN_KEY);
+    localStorage.removeItem(PIN_RESET_PENDING_KEY);
+  } catch {}
+}
+
+export function getRecoveryQuestion() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECOVERY_KEY) || "null");
+    return raw && typeof raw.question === "string" ? raw.question : null;
+  } catch { return null; }
+}
+export async function setRecoveryQuestion(question, answer) {
+  try {
+    const q = String(question || "").trim();
+    const a = String(answer || "").trim();
+    if (!q || !a) return false;
+    const answerHash = await hashRecoveryAnswer(a);
+    localStorage.setItem(RECOVERY_KEY, JSON.stringify({ question: q, answerHash }));
+    return true;
+  } catch { return false; }
+}
+export async function verifyRecoveryAnswer(answer) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECOVERY_KEY) || "null");
+    if (!raw || !raw.answerHash) return false;
+    const candidate = await hashRecoveryAnswer(answer);
+    return candidate === raw.answerHash;
+  } catch { return false; }
+}
+export function clearRecoveryQuestion() {
+  try { localStorage.removeItem(RECOVERY_KEY); } catch {}
+}
+
+export function isPinResetPending() {
+  try { return localStorage.getItem(PIN_RESET_PENDING_KEY) === "1"; } catch { return false; }
+}
+export function setPinResetPending(pending) {
+  try {
+    if (pending) localStorage.setItem(PIN_RESET_PENDING_KEY, "1");
+    else localStorage.removeItem(PIN_RESET_PENDING_KEY);
+  } catch {}
+}
+
+export function resetAccountData() {
+  try {
+    [
+      HISTORY_KEY, PROFILE_KEY, TEMPLATES_KEY, PIN_KEY, SEEN_KEY, PREFS_KEY,
+      RECOVERY_KEY, PIN_RESET_PENDING_KEY, "quotegen_mode",
+      "quotegen_pin_lock_until", "quotegen_pin_attempts",
+    ].forEach(k => localStorage.removeItem(k));
+  } catch {}
 }
 export function hasSeenSplash() {
   try { return !!localStorage.getItem(SEEN_KEY); } catch { return false; }

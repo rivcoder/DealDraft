@@ -1,6 +1,16 @@
 import { useState } from "react";
-import { SectionTitle, Card, CardTitle, Toggle, Slider, TextInput, Btn, C } from "../components/UI";
-import { loadPreferences, savePreferences, getPIN, setPIN, clearPIN } from "../utils/calculate";
+import { SectionTitle, Card, CardTitle, Toggle, Slider, SelectInput, TextInput, Btn, C } from "../components/UI";
+import { SECURITY_QUESTIONS } from "../components/PINScreen";
+import {
+  loadPreferences,
+  savePreferences,
+  getPIN,
+  setPIN,
+  clearPIN,
+  getRecoveryQuestion,
+  setRecoveryQuestion,
+  clearRecoveryQuestion,
+} from "../utils/calculate";
 
 export default function Preferences({ answers, setAnswers }) {
   const [prefs, setPrefs] = useState(() => loadPreferences());
@@ -9,6 +19,12 @@ export default function Preferences({ answers, setAnswers }) {
   const [hasPin, setHasPin] = useState(() => !!getPIN());
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
+
+  const existingQ = getRecoveryQuestion();
+  const isPreset = existingQ && SECURITY_QUESTIONS.some(q => q.value === existingQ);
+  const [selectedQ, setSelectedQ] = useState(existingQ ? (isPreset ? existingQ : "__custom__") : SECURITY_QUESTIONS[0].value);
+  const [customQ, setCustomQ] = useState(existingQ && !isPreset ? existingQ : "");
+  const [recAnswer, setRecAnswer] = useState("");
   const [pinMsg, setPinMsg] = useState({ type: "", text: "" });
 
   const updatePref = (k, v) => {
@@ -41,19 +57,38 @@ export default function Preferences({ answers, setAnswers }) {
       setPinMsg({ type: "error", text: "PINs do not match." });
       return;
     }
+
+    const questionText = selectedQ === "__custom__" ? customQ.trim() : selectedQ;
+    const hasExistingRecovery = !!getRecoveryQuestion();
+
+    if (!hasExistingRecovery && (!questionText || recAnswer.trim().length < 2)) {
+      setPinMsg({ type: "error", text: "Please set a security question and answer (min 2 characters) for PIN recovery." });
+      return;
+    }
+    if (recAnswer.trim()) {
+      if (!questionText) {
+        setPinMsg({ type: "error", text: "Please enter a security question." });
+        return;
+      }
+      await setRecoveryQuestion(questionText, recAnswer.trim());
+    }
+
     await setPIN(newPin);
     setHasPin(true);
     setNewPin("");
     setConfirmPin("");
-    setPinMsg({ type: "success", text: "App PIN updated." });
+    setRecAnswer("");
+    setPinMsg({ type: "success", text: "App PIN and recovery settings updated." });
   };
 
   const handleRemovePin = () => {
     clearPIN();
+    clearRecoveryQuestion();
     setHasPin(false);
     setNewPin("");
     setConfirmPin("");
-    setPinMsg({ type: "success", text: "PIN lock removed." });
+    setRecAnswer("");
+    setPinMsg({ type: "success", text: "PIN lock and recovery question removed." });
   };
 
   return (
@@ -111,7 +146,7 @@ export default function Preferences({ answers, setAnswers }) {
       {/* PIN Security */}
       <Card>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-          <CardTitle>App Lock PIN</CardTitle>
+          <CardTitle>App Lock PIN & Recovery</CardTitle>
           <span style={{
             fontSize: 11, fontWeight: 600,
             color: hasPin ? C.success : C.textMuted,
@@ -136,6 +171,29 @@ export default function Preferences({ answers, setAnswers }) {
             value={confirmPin}
             onChange={v => setConfirmPin(v.replace(/\D/g, "").slice(0, 4))}
             placeholder="••••"
+          />
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 }}>
+          <SelectInput
+            label="Security Question (for PIN reset)"
+            value={selectedQ}
+            onChange={setSelectedQ}
+            options={SECURITY_QUESTIONS}
+          />
+          {selectedQ === "__custom__" && (
+            <TextInput
+              label="Custom Question"
+              value={customQ}
+              onChange={setCustomQ}
+              placeholder="e.g. What was my first client's name?"
+            />
+          )}
+          <TextInput
+            label={getRecoveryQuestion() ? "New Answer (leave blank to keep existing)" : "Security Answer"}
+            value={recAnswer}
+            onChange={setRecAnswer}
+            placeholder="Type your recovery answer"
           />
         </div>
 
