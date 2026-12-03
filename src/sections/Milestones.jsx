@@ -97,7 +97,7 @@ export default function Milestones({ answers, setAnswers }) {
           </div>
           {!isBalanced && (
             <div style={{ marginTop: 10, fontSize: 12, color: C.warning }}>
-              ⚠ {remaining > 0 ? `₹${Math.round(remaining).toLocaleString("en-IN")} unallocated` : `₹${Math.abs(Math.round(remaining)).toLocaleString("en-IN")} over total`}
+              ⚠ {remaining > 0 ? `${fmt(remaining, currency)} unallocated` : `${fmt(Math.abs(remaining), currency)} over total`}
             </div>
           )}
           {isBalanced && (

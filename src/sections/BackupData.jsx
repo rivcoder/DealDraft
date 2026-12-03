@@ -10,6 +10,29 @@ import {
   savePreferences,
   sanitizeTemplateAnswers,
 } from "../utils/calculate";
+import { loadCustomConfig, saveCustomConfig, DEFAULT_CUSTOM_CONFIG } from "../data/pricingLoader";
+
+const VALID_CATALOG_BASES = ["blank", "freelancer", "agency", "business", "contractor", "product"];
+const VALID_CHARGE_STYLES = ["fixed", "hourly", "quantity", "custom"];
+
+function sanitizeCustomConfig(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const sec = raw.sections && typeof raw.sections === "object" ? raw.sections : {};
+  return {
+    roleName: typeof raw.roleName === "string" ? raw.roleName.slice(0, 60) : "",
+    catalogBase: VALID_CATALOG_BASES.includes(raw.catalogBase) ? raw.catalogBase : DEFAULT_CUSTOM_CONFIG.catalogBase,
+    chargeStyle: VALID_CHARGE_STYLES.includes(raw.chargeStyle) ? raw.chargeStyle : DEFAULT_CUSTOM_CONFIG.chargeStyle,
+    showPackages: !!raw.showPackages,
+    showTaxDiscount: raw.showTaxDiscount !== false,
+    sections: {
+      project: sec.project !== false,
+      payment: sec.payment !== false,
+      milestones: sec.milestones !== false,
+      notes: sec.notes !== false,
+      terms: sec.terms !== false,
+    },
+  };
+}
 
 const PROFILE_TEXT_FIELDS = ["name", "company", "email", "phone", "website", "gst"];
 const SAFE_RASTER_DATA_URL = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i;
@@ -51,6 +74,7 @@ export default function BackupData({ setProfile }) {
       exportedAt: new Date().toISOString(),
       profile: loadFreelancerProfile(),
       preferences: loadPreferences(),
+      customConfig: loadCustomConfig(),
       templates: getTemplates(),
       history: getQuoteHistory(),
     };
@@ -80,6 +104,10 @@ export default function BackupData({ setProfile }) {
         const cleanPrefs = sanitizePreferences(parsed.preferences);
         if (cleanPrefs) {
           savePreferences(cleanPrefs);
+        }
+        const cleanCustomCfg = sanitizeCustomConfig(parsed.customConfig);
+        if (cleanCustomCfg) {
+          saveCustomConfig(cleanCustomCfg);
         }
         if (Array.isArray(parsed.templates)) {
           const cleanTemplates = parsed.templates

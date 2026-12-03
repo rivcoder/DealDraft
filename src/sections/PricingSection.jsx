@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SERVICES as DEFAULT_SERVICES, TIMELINE as DEFAULT_TIMELINE } from "../data/pricing";
-import { getPricingForMode, MODE_NAV_LABELS } from "../data/pricingLoader";
+import { getPricingForMode, MODE_NAV_LABELS, loadCustomConfig } from "../data/pricingLoader";
 import { calculateQuote, fmt } from "../utils/calculate";
 import {
   SectionTitle, TextInput, SelectInput, ChoiceCard, FeatureToggle,
@@ -24,9 +24,10 @@ const LINE_ITEM_PLACEHOLDERS = {
   custom: "e.g. Additional Service",
 };
 
-function LineItemRow({ item, index, onChange, onDelete, mode }) {
+function LineItemRow({ item, index, onChange, onDelete, mode, currency }) {
   const set = (k, v) => onChange(index, { ...item, [k]: v });
   const ph = LINE_ITEM_PLACEHOLDERS[mode] || LINE_ITEM_PLACEHOLDERS.freelancer;
+  const rowTotal = getLineItemTotal(item);
   return (
     <div style={{ background: C.base, borderRadius: 8, padding: 14, border: `1px solid ${C.surfaceBorder}`, marginBottom: 10 }}>
       <div style={{ display: "flex", gap: 10, marginBottom: 10, alignItems: "center" }}>
@@ -67,7 +68,7 @@ function LineItemRow({ item, index, onChange, onDelete, mode }) {
 
       {/* Line item subtotal */}
       <div style={{ marginTop: 10, textAlign: "right", fontSize: 13, color: C.text, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-        = ₹{getLineItemTotal(item).toLocaleString("en-IN")}
+        = {fmt(rowTotal, currency)}
       </div>
     </div>
   );
@@ -81,6 +82,9 @@ function getLineItemTotal(item) {
 
 export default function PricingSection({ answers, setAnswers, mode }) {
   const activeMode = mode || answers.mode || "freelancer";
+  const customCfg = activeMode === "custom" ? loadCustomConfig() : null;
+  const isBlankCustom = !!(customCfg && customCfg.catalogBase === "blank");
+  const showTaxDiscount = customCfg ? customCfg.showTaxDiscount !== false : true;
   const { SERVICES, TIMELINE } = getPricingForMode(activeMode);
   const set = (k, v) => setAnswers(a => ({ ...a, mode: activeMode, [k]: v }));
 
@@ -98,51 +102,87 @@ export default function PricingSection({ answers, setAnswers, mode }) {
     updated[i] = item;
     set("lineItems", updated);
   };
-  const addLineItem = () => set("lineItems", [...lineItems, { type: "fixed", description: "", amount: "" }]);
+  const defaultLineType = customCfg?.chargeStyle || "fixed";
+  const addLineItem = () => set("lineItems", [...lineItems, { type: defaultLineType, description: "", amount: "" }]);
   const deleteLineItem = (i) => set("lineItems", lineItems.filter((_, idx) => idx !== i));
 
   const navInfo = MODE_NAV_LABELS[activeMode] || MODE_NAV_LABELS.freelancer;
 
+  const lineItemsCard = (
+    <Card style={{ marginBottom: 14 }}>
+      <CardTitle>{isBlankCustom ? "Quote Line Items" : "Additional Line Items"}</CardTitle>
+      <div style={{ fontSize: 12.5, color: C.textMuted, marginBottom: 14 }}>
+        {isBlankCustom
+          ? "Add fixed, hourly, or quantity-based items for your custom quote."
+          : "Mix hourly, fixed, and quantity items on top of your base service."}
+      </div>
+      {lineItems.map((item, i) => (
+        <LineItemRow key={i} item={item} index={i} onChange={updateLineItem} onDelete={deleteLineItem} mode={activeMode} currency={currency} />
+      ))}
+      <Btn onClick={addLineItem} variant="ghost" style={{ width: "100%", padding: 11 }}>
+        + Add Line Item
+      </Btn>
+    </Card>
+  );
+
   return (
     <div>
-      <SectionTitle sub={navInfo.pricingSub}>{navInfo.pricing}</SectionTitle>
+      <SectionTitle sub={navInfo.pricingSub}>
+        {customCfg?.roleName ? `${customCfg.roleName} Pricing` : navInfo.pricing}
+      </SectionTitle>
 
-      {/* Service picker */}
-      <Card style={{ marginBottom: 14 }}>
-        <CardTitle>Service Type</CardTitle>
-        <div className="choice-grid">
-          {Object.entries(SERVICES).map(([key, s]) => (
-            <ChoiceCard key={key}
-              option={{ value: key, label: s.label, icon: s.icon }}
-              selected={activeServiceKey === key}
-              onClick={() => setAnswers(a => ({ ...a, mode: activeMode, service: key, baseType: null, pages: null, revisions: "2" }))}
-            />
-          ))}
-        </div>
-      </Card>
+      {isBlankCustom && lineItemsCard}
 
-      {/* Base type */}
-      {service && (
+      {/* Service picker (hidden for blank custom line-item mode) */}
+      {!isBlankCustom && Object.keys(SERVICES).length > 1 && (
         <Card style={{ marginBottom: 14 }}>
-          <CardTitle>Package Type</CardTitle>
+          <CardTitle>Service Type</CardTitle>
           <div className="choice-grid">
-            {Object.entries(service.base).map(([key, v]) => (
+            {Object.entries(SERVICES).map(([key, s]) => (
               <ChoiceCard key={key}
-                option={{ value: key, label: v.label, desc: v.desc, price: v.price }}
-                selected={answers.baseType === key}
-                onClick={() => set("baseType", key)}
+                option={{ value: key, label: s.label, icon: s.icon }}
+                selected={activeServiceKey === key}
+                onClick={() => setAnswers(a => ({ ...a, mode: activeMode, service: key, baseType: null, pages: null, revisions: "2" }))}
               />
             ))}
           </div>
         </Card>
       )}
 
+      {/* Base type (hidden for blank custom) */}
+      {!isBlankCustom && service && (
+        <Card style={{ marginBottom: 14 }}>
+          <CardTitle>Package Type</CardTitle>
+          <div className="choice-grid">
+            {Object.entries(service.base).map(([key, v]) => (
+              <ChoiceCard key={key}
+                option={{ value: key, label: v.label, desc: v.desc, price: v.price }}
+                selected={(answers.baseType || Object.keys(service.base)[0]) === key}
+                onClick={() => set("baseType", key)}
+              />
+            ))}
+          </div>
+          {(answers.baseType || Object.keys(service.base)[0]) === "hourly" && (
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.surfaceBorder}` }}>
+              <TextInput
+                label="Estimated Hours"
+                value={answers.consultingHours ?? 1}
+                onChange={v => set("consultingHours", v === "" ? "" : Math.max(1, parseInt(v, 10) || 1))}
+                placeholder="e.g. 10"
+                type="number"
+                hint={`${Math.max(1, parseInt(answers.consultingHours, 10) || 1)} hr(s) × ${fmt(service.base.hourly.price, currency)}/hr = ${fmt(service.base.hourly.price * Math.max(1, parseInt(answers.consultingHours, 10) || 1), currency)}`}
+              />
+            </div>
+          )}
+        </Card>
+      )}
+
       {/* Pages (website only) */}
-      {answers.service === "website" && (
+      {!isBlankCustom && answers.service === "website" && service?.pages && (
         <Card style={{ marginBottom: 14 }}>
           <CardTitle>Number of Pages</CardTitle>
           <div className="choice-grid">
-            {Object.entries(SERVICES.website.pages).map(([k, v]) => (
+            {Object.entries(service.pages).map(([k, v]) => (
               <ChoiceCard key={k}
                 option={{ value: k, label: v.label, desc: v.price === 0 ? "Included" : `+₹${v.price.toLocaleString("en-IN")}` }}
                 selected={answers.pages === k}
@@ -153,8 +193,8 @@ export default function PricingSection({ answers, setAnswers, mode }) {
         </Card>
       )}
 
-      {/* Add-ons (flat list, no nested scroll) */}
-      {service && (
+      {/* Add-ons (flat list, hidden if none) */}
+      {!isBlankCustom && service && Object.keys(service.addons || {}).length > 0 && (
         <Card style={{ marginBottom: 14 }}>
           <CardTitle>Add-on Features</CardTitle>
           <div className="addons-grid">
@@ -219,43 +259,64 @@ export default function PricingSection({ answers, setAnswers, mode }) {
         </div>
       </Card>
 
-      {/* Custom line items */}
-      <Card style={{ marginBottom: 14 }}>
-        <CardTitle>Additional Line Items</CardTitle>
-        <div style={{ fontSize: 12.5, color: C.textMuted, marginBottom: 14 }}>
-          Mix hourly, fixed, and quantity items on top of your base service.
-        </div>
-        {lineItems.map((item, i) => (
-          <LineItemRow key={i} item={item} index={i} onChange={updateLineItem} onDelete={deleteLineItem} mode={activeMode} />
-        ))}
-        <Btn onClick={addLineItem} variant="ghost" style={{ width: "100%", padding: 11 }}>
-          + Add Line Item
-        </Btn>
-      </Card>
+      {/* Custom line items (shown below for preset modes) */}
+      {!isBlankCustom && lineItemsCard}
 
       {/* Discounts & Tax */}
       <Card style={{ marginBottom: 14 }}>
-        <CardTitle>Discount & Tax</CardTitle>
+        <CardTitle>{showTaxDiscount ? "Discount, Tax & Currency" : "Currency"}</CardTitle>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <Slider
-            label="Discount"
-            value={answers.discountPct || 0}
-            onChange={v => set("discountPct", v)}
-            min={0} max={50} step={1}
-            format={v => v === 0 ? "No discount" : `${v}% off`}
-          />
-          <Toggle
-            label="Include GST (18%)"
-            sublabel="Required for Indian clients with GSTIN"
-            checked={!!answers.includeGst}
-            onChange={v => set("includeGst", v)}
-          />
-          <Toggle
-            label="Currency: US Dollar ($)"
-            sublabel="Toggle off for Indian Rupee (₹)"
-            checked={answers.currency === "USD"}
-            onChange={v => set("currency", v ? "USD" : "INR")}
-          />
+          {showTaxDiscount && (
+            <>
+              <Slider
+                label="Discount"
+                value={answers.discountPct || 0}
+                onChange={v => set("discountPct", v)}
+                min={0} max={50} step={1}
+                format={v => v === 0 ? "No discount" : `${v}% off`}
+              />
+              <Toggle
+                label="Include GST (18%)"
+                sublabel="Required for Indian clients with GSTIN"
+                checked={!!answers.includeGst}
+                onChange={v => set("includeGst", v)}
+              />
+            </>
+          )}
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: C.textSub, marginBottom: 6 }}>
+              Display Currency
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              {[
+                { id: "INR", label: "₹ Indian Rupee (INR)" },
+                { id: "USD", label: "$ US Dollar (USD)" },
+              ].map(cur => {
+                const isCur = currency === cur.id;
+                return (
+                  <button
+                    type="button"
+                    key={cur.id}
+                    onClick={() => set("currency", cur.id)}
+                    style={{
+                      padding: "10px 12px", borderRadius: 8, cursor: "pointer",
+                      border: `1.5px solid ${isCur ? C.accent : C.surfaceBorder}`,
+                      background: isCur ? C.accent : C.surface,
+                      color: isCur ? "#FFFFFF" : C.textSub,
+                      fontSize: 13, fontWeight: 600, fontFamily: "inherit",
+                    }}
+                  >
+                    {cur.label}
+                  </button>
+                );
+              })}
+            </div>
+            {currency === "USD" && (
+              <div style={{ fontSize: 11, color: C.textMuted, marginTop: 6 }}>
+                Base rates are entered in ₹ and converted automatically at $1 = ₹92.
+              </div>
+            )}
+          </div>
         </div>
       </Card>
 
@@ -263,7 +324,9 @@ export default function PricingSection({ answers, setAnswers, mode }) {
       {quote && (
         <Card style={{ border: `1.5px solid ${C.accent}` }}>
           <CardTitle>Quote Total</CardTitle>
-          <PriceRow label="Base service" value={fmt(quote.basePrice + quote.pagesCost, currency)} />
+          {(quote.basePrice + quote.pagesCost > 0) && (
+            <PriceRow label="Base service" value={fmt(quote.basePrice + quote.pagesCost, currency)} />
+          )}
           {quote.addonTotal > 0 && <PriceRow label={`Add-ons (${quote.selectedAddons.length})`} value={`+${fmt(quote.addonTotal + quote.revisionCost, currency)}`} />}
           {quote.lineItemTotal > 0 && <PriceRow label="Line items" value={`+${fmt(quote.lineItemTotal, currency)}`} />}
           <Divider style={{ margin: "10px 0" }} />

@@ -105,12 +105,35 @@ export default function Preferences({ answers, setAnswers }) {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <Toggle
-            label="Default Currency: US Dollar ($)"
-            sublabel="Toggle off to default new quotes to Indian Rupee (₹)"
-            checked={prefs.currency === "USD"}
-            onChange={v => updatePref("currency", v ? "USD" : "INR")}
-          />
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: C.textSub, marginBottom: 6 }}>
+              Default Currency
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              {[
+                { id: "INR", label: "₹ Indian Rupee (INR)" },
+                { id: "USD", label: "$ US Dollar (USD)" },
+              ].map(cur => {
+                const isCur = prefs.currency === cur.id;
+                return (
+                  <button
+                    type="button"
+                    key={cur.id}
+                    onClick={() => updatePref("currency", cur.id)}
+                    style={{
+                      padding: "10px 12px", borderRadius: 8, cursor: "pointer",
+                      border: `1.5px solid ${isCur ? C.accent : C.surfaceBorder}`,
+                      background: isCur ? C.accent : C.surface,
+                      color: isCur ? "#FFFFFF" : C.textSub,
+                      fontSize: 13, fontWeight: 600, fontFamily: "inherit",
+                    }}
+                  >
+                    {cur.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <Toggle
             label="Include GST (18%) by default"

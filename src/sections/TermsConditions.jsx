@@ -176,7 +176,7 @@ export default function TermsConditions({ answers, setAnswers, profile }) {
           value={terms}
           onChange={v => set("termsText", v)}
           rows={18}
-          hint="These terms are auto-filled based on your quote. Edit freely for each client."
+          hint="Auto-filled template clauses — edit freely for each client. Provided as templates only, not legal advice."
         />
       </Card>
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, Component } from "react";
 import { loadFreelancerProfile, loadPreferences, getPIN, isPinResetPending, calculateQuote, fmt } from "./utils/calculate";
-import { MODE_LABELS, MODE_ICONS, findModeForService, getDefaultServiceForMode, getNavForMode } from "./data/pricingLoader";
+import { MODE_LABELS, MODE_ICONS, findModeForService, getDefaultServiceForMode, getNavForMode, getPricingForMode, loadCustomConfig } from "./data/pricingLoader";
 import { ErrorBoundaryFallback, C } from "./components/UI";
 import logo from "./quotelogo.png";
 import "./responsive.css";
@@ -39,7 +39,7 @@ const GROUPS = [
 
 const DEFAULT_ANSWERS = {
   service: null, baseType: null, pages: null,
-  revisions: "2", timeline: "standard",
+  revisions: "2", timeline: "standard", consultingHours: 1,
   currency: "INR", discount: false, discountPct: 0,
   includeGst: false, advancePct: 50, validityDays: 30,
   lineItems: [], milestones: [], platforms: [], paymentMethods: [],
@@ -51,18 +51,23 @@ const ff = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 function buildInitialAnswers(targetMode) {
   const m = targetMode || "freelancer";
   const prefs = loadPreferences();
+  const customCfg = m === "custom" ? loadCustomConfig() : null;
+  const starterItems = customCfg && customCfg.catalogBase === "blank"
+    ? [{ type: customCfg.chargeStyle || "fixed", description: "", amount: "" }]
+    : [];
   return {
     ...DEFAULT_ANSWERS,
     currency: prefs.currency || "INR",
-    includeGst: !!prefs.includeGst,
+    includeGst: customCfg && customCfg.showTaxDiscount === false ? false : !!prefs.includeGst,
     advancePct: prefs.advancePct ?? 50,
     validityDays: prefs.validityDays ?? 30,
+    lineItems: starterItems,
     mode: m,
     service: getDefaultServiceForMode(m),
   };
 }
 
-function LiveSummaryRail({ quote, currency, setActive }) {
+function LiveSummaryRail({ quote, currency, setActive, showPayment = true }) {
   if (!quote) {
     return (
       <div style={{
@@ -111,10 +116,12 @@ function LiveSummaryRail({ quote, currency, setActive }) {
       </div>
 
       <div style={{ borderTop: `1px solid ${C.surfaceBorder}`, paddingTop: 10, display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", color: C.textSub }}>
-          <span>Base</span>
-          <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{fmt(quote.basePrice, currency)}</span>
-        </div>
+        {quote.basePrice > 0 && (
+          <div style={{ display: "flex", justifyContent: "space-between", color: C.textSub }}>
+            <span>Base</span>
+            <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{fmt(quote.basePrice, currency)}</span>
+          </div>
+        )}
         {quote.pagesCost > 0 && (
           <div style={{ display: "flex", justifyContent: "space-between", color: C.textSub }}>
             <span>Pages</span>
@@ -149,13 +156,15 @@ function LiveSummaryRail({ quote, currency, setActive }) {
         )}
       </div>
 
-      <div style={{
-        marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.surfaceBorder}`,
-        display: "flex", justifyContent: "space-between", fontSize: 12, color: C.textMuted,
-      }}>
-        <span>Advance ({quote.advancePct}%)</span>
-        <span style={{ fontWeight: 600, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.advanceAmount, currency)}</span>
-      </div>
+      {showPayment && (
+        <div style={{
+          marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.surfaceBorder}`,
+          display: "flex", justifyContent: "space-between", fontSize: 12, color: C.textMuted,
+        }}>
+          <span>Advance ({quote.advancePct}%)</span>
+          <span style={{ fontWeight: 600, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.advanceAmount, currency)}</span>
+        </div>
+      )}
 
       <button type="button" onClick={() => setActive("preview")} style={{
         marginTop: 14, width: "100%", padding: "10px 12px", borderRadius: 8,
@@ -206,6 +215,29 @@ export default function App() {
     setAnswers(buildInitialAnswers(m));
     setScreen("app");
   };
+  const handleCustomUpdate = () => {
+    localStorage.setItem(MODE_KEY, "custom");
+    setMode("custom");
+    const cfg = loadCustomConfig();
+    const pricing = getPricingForMode("custom");
+    setAnswers(prev => {
+      const validSvc = prev.service && pricing.SERVICES?.[prev.service]
+        ? prev.service
+        : getDefaultServiceForMode("custom");
+      const nextItems = cfg.catalogBase === "blank" && (!prev.lineItems || prev.lineItems.length === 0)
+        ? [{ type: cfg.chargeStyle || "fixed", description: "", amount: "" }]
+        : (prev.lineItems || []);
+      return {
+        ...prev,
+        mode: "custom",
+        service: validSvc,
+        baseType: validSvc === prev.service ? prev.baseType : null,
+        lineItems: nextItems,
+        ...(cfg.showTaxDiscount === false ? { includeGst: false, discountPct: 0 } : {}),
+      };
+    });
+    setScreen("app");
+  };
   const handleNewQuote = () => {
     setAnswers(buildInitialAnswers(mode));
     setActive("client");
@@ -225,8 +257,8 @@ export default function App() {
     setActive("preview");
   };
 
-  const renderSection = () => {
-    switch (active) {
+  const renderSection = (sectionId = active) => {
+    switch (sectionId) {
       case "profile":     return <FreelancerProfile profile={profile} setProfile={setProfile} mode={answers.mode || mode} />;
       case "preferences": return <Preferences answers={answers} setAnswers={setAnswers} />;
       case "client":      return <ClientInfo answers={answers} setAnswers={setAnswers} />;
@@ -244,21 +276,27 @@ export default function App() {
     }
   };
 
-  if (screen === "splash")     return <Splash onDone={handleSplashDone} />;
-  if (screen === "pin_create") return <CreatePIN onDone={handlePINDone} />;
-  if (screen === "pin_reset")  return <CreatePIN requireSetup onDone={handlePINDone} />;
-  if (screen === "pin_enter")  return <EnterPIN onSuccess={handlePINDone} onVerifiedReset={() => setScreen("pin_reset")} />;
-  if (screen === "mode")       return <ModeSelector onSelect={handleModeSelect} />;
+  if (screen === "splash")       return <Splash onDone={handleSplashDone} />;
+  if (screen === "pin_create")   return <CreatePIN onDone={handlePINDone} />;
+  if (screen === "pin_reset")    return <CreatePIN requireSetup onDone={handlePINDone} />;
+  if (screen === "pin_enter")    return <EnterPIN onSuccess={handlePINDone} onVerifiedReset={() => setScreen("pin_reset")} />;
+  if (screen === "mode")         return <ModeSelector onSelect={handleModeSelect} />;
+  if (screen === "custom_setup") return <ModeSelector initialStep="custom_setup" onSelect={mode === "custom" ? handleCustomUpdate : handleModeSelect} />;
 
   const NAV         = getNavForMode(answers.mode || mode);
-  const activeIndex = NAV.findIndex(n => n.id === active);
-  const prevNav     = activeIndex > 0 ? NAV[activeIndex - 1] : null;
-  const nextNav     = activeIndex < NAV.length - 1 ? NAV[activeIndex + 1] : null;
-  const modeLabel   = MODE_LABELS[mode] || "Freelancer";
+  const UTILITY_IDS = ["preferences", "templates", "history", "backup"];
+  const QUOTE_STEPS = NAV.filter(n => !UTILITY_IDS.includes(n.id));
+  const resolvedActive = NAV.some(n => n.id === active) ? active : "client";
+  const activeIndex = QUOTE_STEPS.findIndex(n => n.id === resolvedActive);
+  const isUtility   = activeIndex === -1;
+  const prevNav     = activeIndex > 0 ? QUOTE_STEPS[activeIndex - 1] : null;
+  const nextNav     = !isUtility && activeIndex < QUOTE_STEPS.length - 1 ? QUOTE_STEPS[activeIndex + 1] : null;
+  const customCfg   = (answers.mode || mode) === "custom" ? loadCustomConfig() : null;
+  const modeLabel   = customCfg?.roleName || MODE_LABELS[mode] || "Freelancer";
   const modeIcon    = MODE_ICONS[mode]  || "🧑‍💻";
   const currency    = answers.currency || "INR";
   const liveQuote   = calculateQuote({ ...answers, mode: answers.mode || mode || "freelancer" });
-  const showRail    = ["profile", "preferences", "client", "project", "pricing", "payment", "milestones", "notes", "terms"].includes(active);
+  const showRail    = QUOTE_STEPS.some(n => n.id === resolvedActive) && resolvedActive !== "preview";
 
   const selectSection = (id) => {
     const found = NAV.find(n => n.id === id);
@@ -271,8 +309,8 @@ export default function App() {
   };
 
   const goStep = (idx) => {
-    if (idx >= 0 && idx < NAV.length) {
-      selectSection(NAV[idx].id);
+    if (idx >= 0 && idx < QUOTE_STEPS.length) {
+      selectSection(QUOTE_STEPS[idx].id);
     }
   };
 
@@ -350,6 +388,21 @@ export default function App() {
             </div>
             <span style={{ fontSize: 11, color: C.textMuted }}>Switch</span>
           </button>
+
+          {mode === "custom" && (
+            <button
+              type="button"
+              onClick={() => { setScreen("custom_setup"); setSidebarOpen(false); }}
+              style={{
+                marginTop: 8, width: "100%", padding: "7px 10px", borderRadius: 7,
+                border: `1px solid ${C.surfaceBorder}`, background: C.surface,
+                color: C.textSub, fontSize: 12, fontWeight: 600,
+                cursor: "pointer", fontFamily: ff,
+              }}
+            >
+              ⚙ Customize Sections & Pricing
+            </button>
+          )}
         </div>
 
         {/* New Quote CTA */}
@@ -564,44 +617,65 @@ export default function App() {
           {/* Center Form / Section Column */}
           <div style={{ minWidth: 0 }}>
             <ErrorBoundary>
-              {renderSection()}
+              {renderSection(resolvedActive)}
             </ErrorBoundary>
 
             {/* Desktop Left/Right Previous & Next Bar */}
             <div className="desktop-step-footer">
-              {prevNav ? (
-                <button
-                  type="button"
-                  onClick={() => goStep(activeIndex - 1)}
-                  style={{
-                    padding: "9px 14px", borderRadius: 8,
-                    border: `1px solid ${C.surfaceBorder}`, background: C.surface,
-                    color: C.textSub, fontSize: 13, fontWeight: 600,
-                    cursor: "pointer", fontFamily: ff,
-                  }}
-                >
-                  ← {prevNav.label}
-                </button>
-              ) : <div />}
+              {isUtility ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => selectSection("client")}
+                    style={{
+                      padding: "9px 14px", borderRadius: 8,
+                      border: `1px solid ${C.surfaceBorder}`, background: C.surface,
+                      color: C.textSub, fontSize: 13, fontWeight: 600,
+                      cursor: "pointer", fontFamily: ff,
+                    }}
+                  >
+                    ← Back to Quote
+                  </button>
+                  <div />
+                  <div />
+                </>
+              ) : (
+                <>
+                  {prevNav ? (
+                    <button
+                      type="button"
+                      onClick={() => goStep(activeIndex - 1)}
+                      style={{
+                        padding: "9px 14px", borderRadius: 8,
+                        border: `1px solid ${C.surfaceBorder}`, background: C.surface,
+                        color: C.textSub, fontSize: 13, fontWeight: 600,
+                        cursor: "pointer", fontFamily: ff,
+                      }}
+                    >
+                      ← {prevNav.label}
+                    </button>
+                  ) : <div />}
 
-              <span style={{ fontSize: 12, color: C.textMuted, fontVariantNumeric: "tabular-nums" }}>
-                {activeIndex + 1} / {NAV.length}
-              </span>
+                  <span style={{ fontSize: 12, color: C.textMuted, fontVariantNumeric: "tabular-nums" }}>
+                    {activeIndex + 1} / {QUOTE_STEPS.length}
+                  </span>
 
-              {nextNav ? (
-                <button
-                  type="button"
-                  onClick={() => goStep(activeIndex + 1)}
-                  style={{
-                    padding: "9px 16px", borderRadius: 8,
-                    border: "none", background: C.accent,
-                    color: "#FFFFFF", fontSize: 13, fontWeight: 600,
-                    cursor: "pointer", fontFamily: ff,
-                  }}
-                >
-                  {nextNav.label} →
-                </button>
-              ) : <div />}
+                  {nextNav ? (
+                    <button
+                      type="button"
+                      onClick={() => goStep(activeIndex + 1)}
+                      style={{
+                        padding: "9px 16px", borderRadius: 8,
+                        border: "none", background: C.accent,
+                        color: "#FFFFFF", fontSize: 13, fontWeight: 600,
+                        cursor: "pointer", fontFamily: ff,
+                      }}
+                    >
+                      {nextNav.label} →
+                    </button>
+                  ) : <div />}
+                </>
+              )}
             </div>
           </div>
 
@@ -612,6 +686,7 @@ export default function App() {
                 quote={liveQuote}
                 currency={currency}
                 setActive={setActive}
+                showPayment={customCfg ? customCfg.sections?.payment !== false : true}
               />
             </aside>
           )}
@@ -628,46 +703,82 @@ export default function App() {
         padding: "10px 14px",
         alignItems: "center", justifyContent: "space-between", gap: 10,
       }}>
-        <button
-          type="button"
-          onClick={() => goStep(activeIndex - 1)}
-          disabled={activeIndex <= 0}
-          style={{
-            padding: "9px 14px", borderRadius: 8,
-            border: `1px solid ${C.surfaceBorder}`, background: C.surface,
-            color: C.textSub, fontSize: 13, fontWeight: 600,
-            cursor: activeIndex <= 0 ? "not-allowed" : "pointer",
-            opacity: activeIndex <= 0 ? 0.4 : 1, fontFamily: ff,
-          }}
-        >
-          ← Back
-        </button>
+        {isUtility ? (
+          <>
+            <button
+              type="button"
+              onClick={() => selectSection("client")}
+              style={{
+                padding: "9px 14px", borderRadius: 8,
+                border: `1px solid ${C.surfaceBorder}`, background: C.surface,
+                color: C.textSub, fontSize: 13, fontWeight: 600,
+                cursor: "pointer", fontFamily: ff,
+              }}
+            >
+              ← Back to Quote
+            </button>
+            {liveQuote && (
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>
+                {fmt(liveQuote.total, currency)}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => selectSection("preview")}
+              style={{
+                padding: "9px 14px", borderRadius: 8,
+                border: "none", background: C.accent,
+                color: "#FFFFFF", fontSize: 13, fontWeight: 600,
+                cursor: "pointer", fontFamily: ff,
+              }}
+            >
+              Preview →
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => goStep(activeIndex - 1)}
+              disabled={activeIndex <= 0}
+              style={{
+                padding: "9px 14px", borderRadius: 8,
+                border: `1px solid ${C.surfaceBorder}`, background: C.surface,
+                color: C.textSub, fontSize: 13, fontWeight: 600,
+                cursor: activeIndex <= 0 ? "not-allowed" : "pointer",
+                opacity: activeIndex <= 0 ? 0.4 : 1, fontFamily: ff,
+              }}
+            >
+              ← Back
+            </button>
 
-        <div style={{ textAlign: "center", minWidth: 0 }}>
-          <div style={{ fontSize: 11, color: C.textMuted }}>
-            {activeIndex + 1} / {NAV.length}
-          </div>
-          {liveQuote && (
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>
-              {fmt(liveQuote.total, currency)}
+            <div style={{ textAlign: "center", minWidth: 0 }}>
+              <div style={{ fontSize: 11, color: C.textMuted }}>
+                {activeIndex + 1} / {QUOTE_STEPS.length}
+              </div>
+              {liveQuote && (
+                <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>
+                  {fmt(liveQuote.total, currency)}
+                </div>
+              )}
             </div>
-          )}
-        </div>
 
-        <button
-          type="button"
-          onClick={() => goStep(activeIndex + 1)}
-          disabled={activeIndex >= NAV.length - 1}
-          style={{
-            padding: "9px 16px", borderRadius: 8,
-            border: "none", background: C.accent,
-            color: "#FFFFFF", fontSize: 13, fontWeight: 600,
-            cursor: activeIndex >= NAV.length - 1 ? "not-allowed" : "pointer",
-            opacity: activeIndex >= NAV.length - 1 ? 0.4 : 1, fontFamily: ff,
-          }}
-        >
-          Next →
-        </button>
+            {nextNav ? (
+              <button
+                type="button"
+                onClick={() => goStep(activeIndex + 1)}
+                style={{
+                  padding: "9px 16px", borderRadius: 8,
+                  border: "none", background: C.accent,
+                  color: "#FFFFFF", fontSize: 13, fontWeight: 600,
+                  cursor: "pointer", fontFamily: ff,
+                }}
+              >
+                Next →
+              </button>
+            ) : <div style={{ width: 72 }} />}
+          </>
+        )}
       </div>
     </div>
   );

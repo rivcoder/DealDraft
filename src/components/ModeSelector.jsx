@@ -1,6 +1,7 @@
 import { useState } from "react";
 import logo from "../quotelogo.png";
-import { C } from "./UI";
+import { loadCustomConfig, saveCustomConfig } from "../data/pricingLoader";
+import { C, Card, CardTitle, TextInput, ChoiceCard, Toggle, Btn } from "./UI";
 
 const ff = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
@@ -10,12 +11,175 @@ const MODES = [
   { id: "business",   icon: "👔",   title: "Consultant",      desc: "Coach, trainer, consultant",   tags: ["Consulting", "Coaching"] },
   { id: "contractor", icon: "🏗",   title: "Contractor",      desc: "Construction, interior, civil",tags: ["Construction", "Interior"] },
   { id: "product",    icon: "🛒",   title: "Product Seller",  desc: "Physical or digital goods",    tags: ["E-commerce", "Wholesale"] },
-  { id: "custom",     icon: "✏️",   title: "Custom",          desc: "Start from scratch your way",  tags: ["Any industry"] },
+  { id: "custom",     icon: "✏️",   title: "Custom",          desc: "Build your own quote layout",  tags: ["Tailored setup"] },
 ];
 
-export default function ModeSelector({ onSelect }) {
-  const [selected, setSelected] = useState(null);
+const CATALOG_BASES = [
+  { value: "blank",      label: "Custom Line Items Only",     desc: "Clean slate — add your own items, hours, or units", icon: "✏️" },
+  { value: "freelancer", label: "Digital & Creative Services", desc: "Start with Web, Mobile, UI/UX & Branding presets",  icon: "🧑‍💻" },
+  { value: "business",   label: "Consulting & Coaching",       desc: "Start with Hourly, Workshops, Audits & Retainers",   icon: "👔" },
+  { value: "agency",     label: "Agency & Marketing",          desc: "Start with Campaigns, Retainers & Rate Cards",       icon: "🏢" },
+  { value: "contractor", label: "Trades & Contracting",        desc: "Start with Construction, Interior & Civil scopes",   icon: "🏗" },
+  { value: "product",    label: "Products & Wholesale",        desc: "Start with Physical, Digital & Batch orders",        icon: "🛒" },
+];
+
+const CHARGE_STYLES = [
+  { value: "fixed",    label: "Fixed Project Price", icon: "🔒" },
+  { value: "hourly",   label: "Hourly Rate",         icon: "⏱" },
+  { value: "quantity", label: "Per Unit / Quantity", icon: "🔢" },
+  { value: "custom",   label: "Mixed / Flexible",    icon: "✏️" },
+];
+
+const OPTIONAL_SECTIONS = [
+  { id: "project",    label: "Project Scope & Deliverables", sub: "Description, dates, included & excluded lists" },
+  { id: "payment",    label: "Payment Terms & UPI QR",       sub: "Advance split, due days, UPI / bank details" },
+  { id: "milestones", label: "Milestones / Phases",          sub: "Break payment across project stages" },
+  { id: "notes",      label: "Notes & Validity",             sub: "Custom Quote ID, expiry days, cover note" },
+  { id: "terms",      label: "Terms & Conditions",           sub: "Editable clauses & approval signature lines" },
+];
+
+export default function ModeSelector({ onSelect, initialStep = "pick" }) {
+  const [step, setStep] = useState(initialStep); // "pick" | "custom_setup"
+  const [selected, setSelected] = useState(initialStep === "custom_setup" ? "custom" : null);
   const [hovering, setHovering] = useState(null);
+  const [cfg, setCfg] = useState(() => loadCustomConfig());
+
+  const setField = (k, v) => setCfg(prev => ({ ...prev, [k]: v }));
+  const toggleSection = (id) =>
+    setCfg(prev => ({
+      ...prev,
+      sections: { ...prev.sections, [id]: prev.sections?.[id] === false },
+    }));
+
+  const handleContinueMode = () => {
+    if (!selected) return;
+    if (selected === "custom") {
+      setStep("custom_setup");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    onSelect(selected);
+  };
+
+  const handleFinishCustom = () => {
+    saveCustomConfig({
+      ...cfg,
+      roleName: (cfg.roleName || "").trim(),
+    });
+    onSelect("custom");
+  };
+
+  if (step === "custom_setup") {
+    return (
+      <div style={{
+        minHeight: "100vh", background: C.base,
+        fontFamily: ff, padding: "32px 16px 56px",
+      }}>
+        <div style={{ maxWidth: 680, margin: "0 auto" }}>
+          {/* Header */}
+          <div style={{ textAlign: "center", marginBottom: 24 }}>
+            <div style={{
+              width: 44, height: 44, borderRadius: 11, margin: "0 auto 14px",
+              background: "#FFFFFF", border: `1px solid ${C.surfaceBorder}`,
+              overflow: "hidden", padding: 4,
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }}>
+              <img src={logo} alt="DealDraft" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+            </div>
+            <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: -0.6, margin: "0 0 6px" }}>
+              Set up your custom workspace
+            </h1>
+            <p style={{ fontSize: 13.5, color: C.textMuted, margin: 0, lineHeight: 1.5 }}>
+              Answer 4 quick questions — DealDraft will arrange your steps and pricing screen to fit.
+            </p>
+          </div>
+
+          {/* Q1: Role / Business Type */}
+          <Card style={{ marginBottom: 14 }}>
+            <CardTitle>1. What kind of work do you do?</CardTitle>
+            <TextInput
+              label="Your profession or business label (optional)"
+              value={cfg.roleName || ""}
+              onChange={v => setField("roleName", v)}
+              placeholder="e.g. Photographer, Video Editor, Architect, Tutor, Event Planner"
+              hint="Used in your profile header, PDF signature, and Client Portal"
+            />
+          </Card>
+
+          {/* Q2: Base Pricing Catalog */}
+          <Card style={{ marginBottom: 14 }}>
+            <CardTitle>2. What should your Pricing screen start with?</CardTitle>
+            <div className="choice-grid">
+              {CATALOG_BASES.map(opt => (
+                <ChoiceCard
+                  key={opt.value}
+                  option={opt}
+                  selected={cfg.catalogBase === opt.value}
+                  onClick={() => setField("catalogBase", opt.value)}
+                />
+              ))}
+            </div>
+          </Card>
+
+          {/* Q3: Default Charge Style */}
+          <Card style={{ marginBottom: 14 }}>
+            <CardTitle>3. How do you usually charge?</CardTitle>
+            <div className="choice-grid">
+              {CHARGE_STYLES.map(opt => (
+                <ChoiceCard
+                  key={opt.value}
+                  option={opt}
+                  selected={cfg.chargeStyle === opt.value}
+                  onClick={() => setField("chargeStyle", opt.value)}
+                />
+              ))}
+            </div>
+          </Card>
+
+          {/* Q4: Sections & Options */}
+          <Card style={{ marginBottom: 18 }}>
+            <CardTitle>4. Choose which sections appear in your quote flow</CardTitle>
+            <div style={{ fontSize: 12, color: C.textMuted, marginBottom: 12 }}>
+              Profile, Client Info, Pricing, and Preview & Export are always included. Toggle the rest on or off:
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {OPTIONAL_SECTIONS.map(sec => (
+                <Toggle
+                  key={sec.id}
+                  label={sec.label}
+                  sublabel={sec.sub}
+                  checked={cfg.sections?.[sec.id] !== false}
+                  onChange={() => toggleSection(sec.id)}
+                />
+              ))}
+              <Toggle
+                label="Show GST (18%) & Discount options"
+                sublabel="Turn off if you only quote flat net prices"
+                checked={cfg.showTaxDiscount !== false}
+                onChange={v => setField("showTaxDiscount", v)}
+              />
+              <Toggle
+                label="Show 3-tier Package Comparison on PDF"
+                sublabel="Displays Basic / Standard / Premium comparison boxes on Preview & PDF"
+                checked={!!cfg.showPackages}
+                onChange={v => setField("showPackages", v)}
+              />
+            </div>
+          </Card>
+
+          {/* Actions */}
+          <div style={{ display: "flex", gap: 10, justifyContent: "space-between" }}>
+            <Btn onClick={() => setStep("pick")} variant="ghost">
+              ← Back
+            </Btn>
+            <Btn onClick={handleFinishCustom} variant="primary" style={{ flex: 1 }}>
+              Build My Workspace →
+            </Btn>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{
@@ -108,7 +272,7 @@ export default function ModeSelector({ onSelect }) {
       {/* Continue */}
       <button
         type="button"
-        onClick={() => selected && onSelect(selected)}
+        onClick={handleContinueMode}
         disabled={!selected}
         style={{
           padding: "11px 32px", borderRadius: 8,
@@ -121,7 +285,11 @@ export default function ModeSelector({ onSelect }) {
           opacity: selected ? 1 : 0.6,
         }}
       >
-        {selected ? `Continue as ${MODES.find(m => m.id === selected)?.title} →` : "Select a profile to continue"}
+        {selected === "custom"
+          ? "Customize Workspace →"
+          : selected
+            ? `Continue as ${MODES.find(m => m.id === selected)?.title} →`
+            : "Select a profile to continue"}
       </button>
 
       <div style={{ marginTop: 12, fontSize: 11.5, color: C.textMuted }}>

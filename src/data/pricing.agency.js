@@ -99,4 +99,4 @@ export const TIERS = {
   premium: { label: "Premium", multiplier: 1.5, desc: "White glove, priority", color: "#ef4444" },
 };
 
-export const USD_RATE = 83;
+export const USD_RATE = 92;

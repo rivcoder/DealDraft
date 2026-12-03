@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { calculateQuote, fmt, generateWhatsAppMessage, generateEmailBody, generateTextQuote, saveQuoteToHistory, generateQuoteId, sanitize, sanitizeMultiline } from "../utils/calculate";
+import { loadCustomConfig } from "../data/pricingLoader";
+import { extractUpiId, buildUpiUri, generateQrSvg } from "../utils/qr";
 import { Card, CardTitle, PriceRow, Btn, Divider, C } from "../components/UI";
 
 // ── PDF Generator ─────────────────────────────────────────────────────────────
@@ -11,15 +13,17 @@ function buildPDFHtml(answers, quote, currency, profile) {
   const phone         = sanitize(profile?.phone || answers.freelancerPhone || "");
   const website       = sanitize(profile?.website || "");
   const gst           = sanitize(profile?.gst || "");
-  const logo          = profile?.logo || null; // base64 — not user-typed text, safe
+  const logo          = profile?.logo || null; // validated raster base64
   const client        = sanitize(answers.clientName || "Valued Client");
   const clientCompany = sanitize(answers.clientCompany || "");
+  const clientGst     = sanitize(answers.clientGst || "");
   const projectName   = sanitize(answers.projectName || "");
   const quoteId       = sanitize(answers.quoteId || "");
   const paymentDets   = sanitize(answers.paymentDetails || "");
   const baseTypeLabel = sanitize(quote.baseTypeLabel || "");
   const serviceLabel  = sanitize(quote.serviceLabel || "");
   const timeline      = sanitize(quote.timeline || "");
+  const validityDays  = answers.validityDays ?? 30;
 
   // multiline fields — preserve line breaks
   const projectDesc   = sanitizeMultiline(answers.projectDescription || "");
@@ -29,69 +33,99 @@ function buildPDFHtml(answers, quote, currency, profile) {
   const termsText     = sanitizeMultiline(answers.termsText || "");
   const coverNotes    = sanitizeMultiline(answers.notes || "");
 
+  const upiId = extractUpiId(answers.paymentDetails || "");
+  const upiUri = upiId ? buildUpiUri({
+    upiId,
+    name: profile?.company || profile?.name || answers.freelancerName || "DealDraft",
+    amount: quote.advanceAmount > 0 ? quote.advanceAmount : quote.total,
+    note: quoteId ? `Quote ${quoteId}` : "Quote Payment",
+  }) : null;
+  const upiQrSvg = upiUri ? generateQrSvg(upiUri, 96) : "";
+
   const mode = answers.mode || "freelancer";
+  const customCfg = mode === "custom" ? loadCustomConfig() : null;
+  const customRole = customCfg?.roleName ? sanitize(customCfg.roleName) : "";
+  const showPackages = mode === "custom" ? !!customCfg?.showPackages : true;
+  const showPayment = mode === "custom" ? customCfg?.sections?.payment !== false : true;
   const MODE_PDF_LABELS = {
-    freelancer: { providerRole: "Freelancer / Developer", projectSection: "Project Details", sigRole: "Freelancer Signature", addonsSection: "Included Features & Add-ons" },
+    freelancer: { providerRole: "Freelancer / Developer", projectSection: "Project Scope & Deliverables", sigRole: "Freelancer Signature", addonsSection: "Included Features & Add-ons" },
     business: { providerRole: "Consultant / Advisory Firm", projectSection: "Engagement & Scope Details", sigRole: "Consultant Signature", addonsSection: "Included Services & Support" },
     consultant: { providerRole: "Consultant / Advisory Firm", projectSection: "Engagement & Scope Details", sigRole: "Consultant Signature", addonsSection: "Included Services & Support" },
     contractor: { providerRole: "Contractor / Trade Firm", projectSection: "Work & Site Scope Details", sigRole: "Contractor Signature", addonsSection: "Included Scope & Extras" },
-    product: { providerRole: "Store / Supplier", projectSection: "Order Details", sigRole: "Supplier Signature", addonsSection: "Included Add-ons & Packaging" },
+    product: { providerRole: "Store / Supplier", projectSection: "Order Specifications", sigRole: "Supplier Signature", addonsSection: "Included Add-ons & Packaging" },
     agency: { providerRole: "Agency / Studio", projectSection: "Campaign & SOW Details", sigRole: "Agency Representative Signature", addonsSection: "Included Services & Add-ons" },
-    custom: { providerRole: "Provider / Business", projectSection: "Project Details", sigRole: "Provider Signature", addonsSection: "Included Add-ons" },
+    custom: {
+      providerRole: customRole || "Provider / Business",
+      projectSection: "Project Details",
+      sigRole: customRole ? `${customRole} Signature` : "Provider Signature",
+      addonsSection: "Included Add-ons",
+    },
   };
   const pdfLabels = MODE_PDF_LABELS[mode] || MODE_PDF_LABELS.freelancer;
 
-  const milestones    = answers.milestones || [];
-  const platforms     = (answers.platforms || []).map(sanitize);
+  const milestones      = answers.milestones || [];
+  const platforms       = (answers.platforms || []).map(sanitize);
   const includeApproval = answers.includeApproval !== false;
 
   return `<!DOCTYPE html>
 <html>
 <head>
-<title>Quotation — ${client}</title>
+<title>Quotation — ${client}${quoteId ? ` (${quoteId})` : ""}</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Segoe UI',Arial,sans-serif;padding:40px;color:#111113;background:#fff;max-width:800px;margin:0 auto;font-size:13px}
-  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:2px solid #18181B}
-  .brand-block{display:flex;align-items:center;gap:14px}
-  .logo{width:60px;height:60px;object-fit:contain;border-radius:8px}
-  .brand-name{font-size:20px;font-weight:900;color:#111113}
-  .brand-sub{font-size:11px;color:#73737D;margin-top:2px}
-  .meta{text-align:right;font-size:11px;color:#4B4B52;line-height:2}
-  .badge{display:inline-block;background:#F0F0EC;color:#18181B;border-radius:20px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:0.5px}
-  h2{font-size:22px;font-weight:900;color:#111113;margin-bottom:4px}
-  .subtitle{font-size:12px;color:#73737D;margin-bottom:6px}
-  .section{margin-bottom:24px}
-  .section-title{font-size:10px;font-weight:700;color:#18181B;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;padding-bottom:4px;border-bottom:1px solid #E5E5E0}
-  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .info-block{background:#F7F7F5;border-radius:8px;padding:12px}
-  .info-label{font-size:10px;color:#73737D;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px}
-  .info-value{font-size:13px;color:#111113;font-weight:600}
+  body{font-family:'Inter','Segoe UI',Arial,sans-serif;padding:36px 40px;color:#111113;background:#fff;max-width:820px;margin:0 auto;font-size:13.5px;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:26px;padding-bottom:20px;border-bottom:2px solid #18181B}
+  .brand-block{display:flex;align-items:flex-start;gap:14px}
+  .logo{width:56px;height:56px;object-fit:contain;border-radius:8px;border:1px solid #E5E5E0;padding:3px}
+  .brand-name{font-size:21px;font-weight:800;color:#111113;letter-spacing:-0.4px}
+  .brand-sub{font-size:12px;color:#4B4B52;margin-top:2px}
+  .meta{text-align:right;font-size:12px;color:#4B4B52;line-height:1.85;flex-shrink:0}
+  .badge{display:inline-block;background:#18181B;color:#FFFFFF;border-radius:6px;padding:4px 10px;font-size:10.5px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase}
+  .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;background:#F7F7F5;border:1px solid #E5E5E0;border-radius:10px;padding:18px 20px;margin-bottom:22px}
+  .hero-title{font-size:22px;font-weight:800;color:#111113;letter-spacing:-0.5px;margin-bottom:4px}
+  .hero-sub{font-size:12.5px;color:#4B4B52}
+  .hero-total-label{font-size:10.5px;text-transform:uppercase;letter-spacing:0.8px;color:#73737D;font-weight:700;text-align:right}
+  .hero-total{font-size:26px;font-weight:800;color:#111113;font-variant-numeric:tabular-nums;letter-spacing:-0.6px;text-align:right}
+  .section{margin-bottom:22px;break-inside:avoid}
+  .section-title{font-size:10.5px;font-weight:700;color:#18181B;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px;padding-bottom:5px;border-bottom:1px solid #E5E5E0}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .info-block{background:#F7F7F5;border:1px solid #E5E5E0;border-radius:8px;padding:13px 15px}
+  .info-label{font-size:10px;color:#73737D;text-transform:uppercase;letter-spacing:0.6px;font-weight:700;margin-bottom:3px}
+  .info-value{font-size:14px;color:#111113;font-weight:700}
+  .info-meta{font-size:12px;color:#4B4B52;margin-top:2px}
   table{width:100%;border-collapse:collapse;margin-top:4px}
-  th{text-align:left;padding:8px 10px;background:#F7F7F5;font-size:11px;color:#444;font-weight:700}
-  td{padding:8px 10px;border-bottom:1px solid #f0f0f0;font-size:12px;color:#333}
-  .amount{text-align:right;font-weight:600}
-  .total-row td{font-weight:900;font-size:15px;border-top:2px solid #18181B;color:#111113;padding-top:12px}
+  th{text-align:left;padding:9px 10px;background:#F7F7F5;font-size:11.5px;color:#4B4B52;font-weight:700;border-bottom:1px solid #E5E5E0}
+  td{padding:9px 10px;border-bottom:1px solid #EFEFEA;font-size:13px;color:#111113;vertical-align:top}
+  .amount{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .total-row td{font-weight:800;font-size:15.5px;border-top:2px solid #18181B;border-bottom:none;color:#111113;padding-top:12px}
   .discount{color:#15803D}
   .features{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-  .tag{background:#F7F7F5;color:#18181B;border:1px solid #E5E5E0;border-radius:20px;padding:3px 10px;font-size:10px;font-weight:600}
-  .tiers{display:flex;gap:10px}
-  .tier{flex:1;border:1px solid #E5E5E0;border-radius:10px;padding:12px;text-align:center}
+  .tag{background:#F7F7F5;color:#18181B;border:1px solid #E5E5E0;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:500}
+  .tiers{display:grid;grid-template-columns:repeat(3, 1fr);gap:10px}
+  .tier{border:1px solid #E5E5E0;border-radius:8px;padding:13px 12px;text-align:center}
   .tier.active{border:2px solid #18181B;background:#F7F7F5}
-  .tier-label{font-size:10px;font-weight:700;text-transform:uppercase;color:#73737D}
-  .tier-price{font-size:16px;font-weight:800;color:#111113;margin:4px 0}
-  .milestone-row td{background:#fafafa}
-  .validity{background:#F7F7F5;border:1px solid #E5E5E0;border-radius:6px;padding:8px 12px;font-size:11px;color:#4B4B52;margin-bottom:20px}
-  .terms-box{background:#F7F7F5;border-radius:8px;padding:14px;font-size:11px;color:#444;line-height:1.8;white-space:pre-wrap}
-  .approval{margin-top:32px;padding-top:20px;border-top:2px solid #18181B}
-  .approval-title{font-size:13px;font-weight:700;color:#111113;margin-bottom:16px}
+  .tier-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#73737D}
+  .tier.active .tier-label{color:#18181B}
+  .tier-price{font-size:17px;font-weight:800;color:#111113;margin:5px 0;font-variant-numeric:tabular-nums}
+  .tier-desc{font-size:11.5px;color:#4B4B52;line-height:1.4}
+  .tier-badge{display:inline-block;margin-top:6px;font-size:10px;font-weight:600;color:#18181B;background:#E5E5E0;padding:2px 7px;border-radius:4px}
+  .validity{background:#F7F7F5;border-left:3px solid #18181B;border-radius:4px;padding:9px 13px;font-size:12px;color:#4B4B52;margin-bottom:20px}
+  .terms-box{background:#F7F7F5;border:1px solid #E5E5E0;border-radius:8px;padding:14px 16px;font-size:12px;color:#333;line-height:1.75;white-space:pre-wrap}
+  .legal-note{font-size:10.5px;color:#73737D;margin-top:6px}
+  .approval{margin-top:28px;padding-top:18px;border-top:2px solid #18181B;break-inside:avoid}
+  .approval-title{font-size:13.5px;font-weight:700;color:#111113;margin-bottom:16px}
   .sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-  .sig-block .sig-line{border-bottom:1px solid #aaa;height:40px;margin-bottom:6px}
-  .sig-block .sig-label{font-size:10px;color:#73737D}
-  .footer{margin-top:32px;padding-top:12px;border-top:1px solid #E5E5E0;display:flex;justify-content:space-between;font-size:10px;color:#9CA3AF}
-  .scope-box{background:#F7F7F5;border-radius:8px;padding:12px;font-size:12px;white-space:pre-wrap;line-height:1.7;color:#333}
-  .payment-box{background:#F7F7F5;border:1px solid #E5E5E0;border-radius:8px;padding:12px;font-size:12px;color:#111113}
-  @media print{body{padding:20px}@page{margin:1cm}}
+  .sig-block .sig-line{border-bottom:1px solid #A1A1AA;height:38px;margin-bottom:6px}
+  .sig-block .sig-label{font-size:11px;color:#73737D}
+  .footer{margin-top:28px;padding-top:12px;border-top:1px solid #E5E5E0;display:flex;justify-content:space-between;font-size:11px;color:#73737D}
+  .scope-box{background:#F7F7F5;border:1px solid #E5E5E0;border-radius:8px;padding:12px 14px;font-size:12.5px;white-space:pre-wrap;line-height:1.65;color:#111113}
+  .payment-wrap{display:flex;gap:14px;align-items:stretch}
+  .payment-boxes{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .payment-box{background:#F7F7F5;border:1px solid #E5E5E0;border-radius:8px;padding:13px 14px;font-size:12.5px;color:#111113}
+  .qr-box{width:136px;flex-shrink:0;background:#FFFFFF;border:1px solid #E5E5E0;border-radius:8px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .qr-caption{font-size:10px;font-weight:700;color:#111113;margin-top:5px;text-transform:uppercase;letter-spacing:0.4px}
+  .qr-sub{font-size:9.5px;color:#73737D;word-break:break-all;margin-top:2px}
+  @media print{body{padding:12px}@page{margin:12mm}}
 </style>
 </head>
 <body>
@@ -106,57 +140,69 @@ function buildPDFHtml(answers, quote, currency, profile) {
       ${email ? `<div class="brand-sub">${email}</div>` : ""}
       ${phone ? `<div class="brand-sub">${phone}</div>` : ""}
       ${website ? `<div class="brand-sub">${website}</div>` : ""}
-      ${gst ? `<div class="brand-sub">GST: ${gst}</div>` : ""}
+      ${gst ? `<div class="brand-sub"><strong>GSTIN:</strong> ${gst}</div>` : ""}
     </div>
   </div>
   <div class="meta">
-    <div><strong>Quote ID:</strong> ${quoteId}</div>
+    ${quoteId ? `<div><strong>Quote ID:</strong> ${quoteId}</div>` : ""}
     <div><strong>Date:</strong> ${sanitize(quote.createdOn)}</div>
-    <div><strong>Valid Until:</strong> ${sanitize(quote.validUntil)}</div>
+    <div><strong>Valid Until:</strong> ${sanitize(quote.validUntil)} (${validityDays} days)</div>
     <div style="margin-top:6px"><span class="badge">${serviceLabel}</span></div>
   </div>
 </div>
 
-<!-- PROJECT TITLE -->
-<h2>${projectName || serviceLabel + " Project"}</h2>
-<div class="subtitle">${baseTypeLabel} · ${timeline} delivery${platforms.length ? " · " + platforms.join(", ") : ""}</div>
+<!-- HERO -->
+<div class="hero">
+  <div>
+    <div class="hero-title">${projectName || serviceLabel + " Quotation"}</div>
+    <div class="hero-sub">${baseTypeLabel}${timeline ? ` · ${timeline} delivery` : ""}${platforms.length ? ` · ${platforms.join(", ")}` : ""}</div>
+  </div>
+  <div>
+    <div class="hero-total-label">Total Estimate</div>
+    <div class="hero-total">${fmt(quote.total, currency)}</div>
+  </div>
+</div>
 
-<div class="validity">⏳ This quotation is valid until <strong>${sanitize(quote.validUntil)}</strong>. Prices may change after this date.</div>
+<div class="validity">Valid for <strong>${validityDays} days</strong> (until <strong>${sanitize(quote.validUntil)}</strong>). Pricing applies to the scope outlined below.</div>
 
-${coverNotes ? `<div class="section"><div class="section-title">Introduction</div><div class="scope-box">${coverNotes}</div></div>` : ""}
+${coverNotes ? `<div class="section"><div class="section-title">Proposal Summary</div><div class="scope-box">${coverNotes}</div></div>` : ""}
 
-<!-- CLIENT & FREELANCER -->
+<!-- CLIENT & PROVIDER -->
 <div class="section">
-  <div class="section-title">Parties</div>
+  <div class="section-title">Prepared For &amp; By</div>
   <div class="two-col">
     <div class="info-block">
       <div class="info-label">Client</div>
       <div class="info-value">${client}</div>
-      ${clientCompany ? `<div style="font-size:12px;color:#666;margin-top:2px">${clientCompany}</div>` : ""}
-      ${answers.clientEmail ? `<div style="font-size:11px;color:#888;margin-top:2px">${sanitize(answers.clientEmail)}</div>` : ""}
-      ${answers.clientPhone ? `<div style="font-size:11px;color:#888">${sanitize(answers.clientPhone)}</div>` : ""}
+      ${clientCompany ? `<div class="info-meta">${clientCompany}</div>` : ""}
+      ${answers.clientEmail ? `<div class="info-meta">${sanitize(answers.clientEmail)}</div>` : ""}
+      ${answers.clientPhone ? `<div class="info-meta">${sanitize(answers.clientPhone)}</div>` : ""}
+      ${clientGst ? `<div class="info-meta"><strong>GSTIN:</strong> ${clientGst}</div>` : ""}
     </div>
     <div class="info-block">
       <div class="info-label">${pdfLabels.providerRole}</div>
       <div class="info-value">${company || freelancer}</div>
-      ${email ? `<div style="font-size:11px;color:#888;margin-top:2px">${email}</div>` : ""}
-      ${gst ? `<div style="font-size:11px;color:#888">GST: ${gst}</div>` : ""}
+      ${company ? `<div class="info-meta">${freelancer}</div>` : ""}
+      ${email ? `<div class="info-meta">${email}</div>` : ""}
+      ${phone ? `<div class="info-meta">${phone}</div>` : ""}
+      ${gst ? `<div class="info-meta"><strong>GSTIN:</strong> ${gst}</div>` : ""}
     </div>
   </div>
 </div>
 
 <!-- PROJECT DETAILS -->
-${answers.projectDescription || answers.scopeIncluded || answers.deliverables ? `
+${answers.projectDescription || answers.scopeIncluded || answers.scopeExcluded || answers.deliverables || answers.startDate || answers.endDate ? `
 <div class="section">
   <div class="section-title">${pdfLabels.projectSection}</div>
-  ${projectDesc ? `<p style="margin-bottom:10px;line-height:1.7;color:#444">${projectDesc}</p>` : ""}
-  <div class="two-col" style="margin-top:10px">
-    ${answers.startDate ? `<div><div class="info-label">Start Date</div><div class="info-value">${sanitize(answers.startDate)}</div></div>` : ""}
-    ${answers.endDate ? `<div><div class="info-label">Est. Completion</div><div class="info-value">${sanitize(answers.endDate)}</div></div>` : ""}
-  </div>
-  ${scopeIncluded ? `<div style="margin-top:12px"><div class="info-label" style="margin-bottom:6px">✅ Scope Included</div><div class="scope-box">${scopeIncluded}</div></div>` : ""}
-  ${scopeExcluded ? `<div style="margin-top:10px"><div class="info-label" style="margin-bottom:6px">❌ Excluded</div><div class="scope-box">${scopeExcluded}</div></div>` : ""}
-  ${deliverables ? `<div style="margin-top:10px"><div class="info-label" style="margin-bottom:6px">📦 Deliverables</div><div class="scope-box">${deliverables}</div></div>` : ""}
+  ${projectDesc ? `<p style="margin-bottom:12px;line-height:1.65;color:#333;font-size:13px">${projectDesc}</p>` : ""}
+  ${(answers.startDate || answers.endDate) ? `
+  <div class="two-col" style="margin-bottom:12px">
+    ${answers.startDate ? `<div class="info-block"><div class="info-label">Start Date</div><div class="info-value">${sanitize(answers.startDate)}</div></div>` : ""}
+    ${answers.endDate ? `<div class="info-block"><div class="info-label">Estimated Completion</div><div class="info-value">${sanitize(answers.endDate)}</div></div>` : ""}
+  </div>` : ""}
+  ${scopeIncluded ? `<div style="margin-top:10px"><div class="info-label" style="margin-bottom:5px">Included Scope</div><div class="scope-box">${scopeIncluded}</div></div>` : ""}
+  ${scopeExcluded ? `<div style="margin-top:10px"><div class="info-label" style="margin-bottom:5px">Excluded from Scope</div><div class="scope-box">${scopeExcluded}</div></div>` : ""}
+  ${deliverables ? `<div style="margin-top:10px"><div class="info-label" style="margin-bottom:5px">Key Deliverables</div><div class="scope-box">${deliverables}</div></div>` : ""}
 </div>` : ""}
 
 <!-- PRICE BREAKDOWN -->
@@ -164,7 +210,7 @@ ${answers.projectDescription || answers.scopeIncluded || answers.deliverables ? 
   <div class="section-title">Price Breakdown</div>
   <table>
     <tr><th>Item</th><th style="text-align:right">Amount</th></tr>
-    <tr><td>Base — ${quote.baseTypeLabel}</td><td class="amount">${fmt(quote.basePrice, currency)}</td></tr>
+    ${quote.basePrice > 0 ? `<tr><td>Base — ${baseTypeLabel}</td><td class="amount">${fmt(quote.basePrice, currency)}</td></tr>` : ""}
     ${quote.pagesCost > 0 && answers.service === "website" ? `<tr><td>Pages</td><td class="amount">+${fmt(quote.pagesCost, currency)}</td></tr>` : ""}
     ${quote.selectedAddons.map(a => `<tr><td>${sanitize(a.icon)} ${sanitize(a.label)}</td><td class="amount">+${fmt(a.cost, currency)}</td></tr>`).join("")}
     ${(answers.lineItems || []).map(item => {
@@ -182,34 +228,47 @@ ${answers.projectDescription || answers.scopeIncluded || answers.deliverables ? 
 </div>
 
 <!-- PACKAGE TIERS -->
+${showPackages ? `
 <div class="section">
   <div class="section-title">Package Options</div>
   <div class="tiers">
     ${quote.tierComparison.map(t => `
       <div class="tier ${t.key === "standard" ? "active" : ""}">
-        <div class="tier-label">${t.label}</div>
+        <div class="tier-label">${sanitize(t.label)}</div>
         <div class="tier-price">${fmt(t.total, currency)}</div>
-        <div style="font-size:10px;color:#aaa">${t.desc}</div>
+        <div class="tier-desc">${sanitize(t.desc)}</div>
+        ${t.key === "standard" ? `<span class="tier-badge">Selected Quote</span>` : ""}
       </div>`).join("")}
   </div>
-</div>
+</div>` : ""}
 
-<!-- PAYMENT TERMS -->
+<!-- PAYMENT TERMS & UPI QR -->
+${showPayment ? `
 <div class="section">
   <div class="section-title">Payment Terms</div>
-  <div class="two-col">
-    <div class="payment-box">
-      <strong>Advance (${answers.advancePct ?? 50}%)</strong><br/>
-      ${fmt(quote.advanceAmount, currency)} — due before work starts
+  <div class="payment-wrap">
+    <div class="payment-boxes">
+      <div class="payment-box">
+        <div class="info-label">Advance (${answers.advancePct ?? 50}%)</div>
+        <div style="font-size:17px;font-weight:800;margin:4px 0;font-variant-numeric:tabular-nums">${fmt(quote.advanceAmount, currency)}</div>
+        <div style="font-size:11.5px;color:#4B4B52">Due before work starts</div>
+      </div>
+      <div class="payment-box">
+        <div class="info-label">On Delivery (${100 - (answers.advancePct ?? 50)}%)</div>
+        <div style="font-size:17px;font-weight:800;margin:4px 0;font-variant-numeric:tabular-nums">${fmt(quote.remainingAmount, currency)}</div>
+        <div style="font-size:11.5px;color:#4B4B52">Due on completion</div>
+      </div>
     </div>
-    <div class="payment-box">
-      <strong>On Delivery (${100 - (answers.advancePct ?? 50)}%)</strong><br/>
-      ${fmt(quote.remainingAmount, currency)} — due on project completion
-    </div>
+    ${upiQrSvg ? `
+    <div class="qr-box">
+      ${upiQrSvg}
+      <div class="qr-caption">Scan to Pay Advance</div>
+      <div class="qr-sub">${sanitize(upiId)}</div>
+    </div>` : ""}
   </div>
-  ${paymentDets ? `<div style="margin-top:10px;font-size:12px;color:#555"><strong>Payment details:</strong> ${paymentDets}</div>` : ""}
-  ${answers.latePaymentCharge ? `<div style="margin-top:6px;font-size:11px;color:#888">Late payment fee: ${sanitize(answers.latePaymentCharge)}% per week after ${sanitize(answers.latePaymentGrace || "3")} days grace period</div>` : ""}
-</div>
+  ${paymentDets ? `<div style="margin-top:10px;font-size:12.5px;color:#333"><strong>Payment details:</strong> ${paymentDets}</div>` : ""}
+  ${answers.latePaymentCharge ? `<div style="margin-top:5px;font-size:12px;color:#4B4B52">Late payment fee: ${sanitize(answers.latePaymentCharge)}% per week after ${sanitize(answers.latePaymentGrace || "3")} days grace period</div>` : ""}
+</div>` : ""}
 
 <!-- MILESTONES -->
 ${milestones.length > 0 ? `
@@ -218,9 +277,9 @@ ${milestones.length > 0 ? `
   <table>
     <tr><th>#</th><th>Milestone</th><th>Due Date</th><th style="text-align:right">Amount</th></tr>
     ${milestones.map((m, i) => `
-      <tr class="milestone-row">
+      <tr>
         <td>${i + 1}</td>
-        <td><strong>${sanitize(m.name || "—")}</strong>${m.description ? `<br/><span style="font-size:11px;color:#888">${sanitize(m.description)}</span>` : ""}</td>
+        <td><strong>${sanitize(m.name || "—")}</strong>${m.description ? `<br/><span style="font-size:11.5px;color:#73737D">${sanitize(m.description)}</span>` : ""}</td>
         <td>${sanitize(m.date || "—")}</td>
         <td class="amount">${m.amount ? fmt(parseFloat(m.amount), currency) : "—"}</td>
       </tr>`).join("")}
@@ -241,6 +300,7 @@ ${termsText ? `
 <div class="section">
   <div class="section-title">Terms &amp; Conditions</div>
   <div class="terms-box">${termsText}</div>
+  <div class="legal-note">Template terms provided for convenience — not formal legal advice.</div>
 </div>` : ""}
 
 <!-- APPROVAL -->
@@ -268,8 +328,8 @@ ${includeApproval ? `
 </div>` : ""}
 
 <div class="footer">
-  <span>Generated by DealDraft · ${quote.createdOn}</span>
-  <span>This is an estimate. Final pricing subject to project scope.</span>
+  <span>Generated by DealDraft · ${sanitize(quote.createdOn)}</span>
+  <span>Estimate valid ${validityDays} days · Subject to agreed scope</span>
 </div>
 
 </body>
@@ -277,11 +337,17 @@ ${includeApproval ? `
 }
 
 // ── Generate client portal link ───────────────────────────────────────────────
-function generatePortalLink(answers, quote, profile) {
+function generatePortalLink(answers, quote, profile, customMeta = null) {
   try {
     const safeProfile = profile ? { ...profile, logo: null } : null;
     const { internalNotes, ...safeAnswers } = answers || {};
-    const payload = { answers: safeAnswers, quote, profile: safeProfile, currency: answers.currency || "INR" };
+    const payload = {
+      answers: safeAnswers,
+      quote,
+      profile: safeProfile,
+      currency: answers.currency || "INR",
+      ...(customMeta ? { customMeta } : {}),
+    };
     const json = JSON.stringify(payload);
     const encoded = btoa(encodeURIComponent(json));
     return `${window.location.origin}${window.location.pathname}#${encoded}`;
@@ -347,9 +413,20 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
     setTimeout(() => setSaved(false), 2500);
   };
 
+  const validityDays = answers.validityDays ?? 30;
+  const isCustomMode = (answers.mode || "freelancer") === "custom";
+  const customCfgPreview = isCustomMode ? loadCustomConfig() : null;
+  const showPackages = isCustomMode ? !!customCfgPreview?.showPackages : true;
+  const showPayment = isCustomMode ? customCfgPreview?.sections?.payment !== false : true;
+  const portalCustomMeta = isCustomMode ? {
+    showPackages,
+    showPayment,
+    customRole: customCfgPreview?.roleName || "",
+  } : null;
+
   const handleShareLink = () => {
     setLinkError("");
-    const link = generatePortalLink(answersWithId, quote, profile);
+    const link = generatePortalLink(answersWithId, quote, profile, portalCustomMeta);
     if (!link) { setLinkError("Could not generate link — quote may be too large."); return; }
     if (link.length > 100000) { setLinkError("Quote has too much data for a URL. Remove some line items or shorten descriptions."); return; }
     navigator.clipboard.writeText(link).then(() => {
@@ -359,8 +436,16 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
       setLinkError("Could not copy — please copy manually: " + link.substring(0, 60) + "...");
     });
   };
-
-  const revService = answers.service ? answers.service.charAt(0).toUpperCase() + answers.service.slice(1) : "";
+  const upiId = extractUpiId(answers.paymentDetails || "");
+  const upiUri = upiId ? buildUpiUri({
+    upiId,
+    name: profile?.company || profile?.name || answers.freelancerName || "DealDraft",
+    amount: quote.advanceAmount > 0 ? quote.advanceAmount : quote.total,
+    note: `Quote ${quoteId}`,
+  }) : null;
+  const upiQrDataUrl = upiUri
+    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(generateQrSvg(upiUri, 110))}`
+    : null;
 
   return (
     <div>
@@ -392,26 +477,28 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
       )}
 
       {/* Tiers */}
-      <Card style={{ marginBottom: 14 }}>
-        <CardTitle>Package Options</CardTitle>
-        <div className="packages-container" style={{ display: "flex", gap: 8 }}>
-          {quote.tierComparison.map(tier => (
-            <div key={tier.key} style={{
-              flex: 1, background: tier.key === "standard" ? C.surfaceHigh : C.base, borderRadius: 8, padding: 14, textAlign: "center",
-              border: `1.5px solid ${tier.key === "standard" ? C.accent : C.surfaceBorder}`,
-            }}>
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: tier.key === "standard" ? C.text : C.textMuted, marginBottom: 5, textTransform: "uppercase" }}>{tier.label}</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(tier.total, currency)}</div>
-              <div style={{ fontSize: 10.5, color: C.textMuted, marginTop: 3 }}>{tier.desc}</div>
-            </div>
-          ))}
-        </div>
-      </Card>
+      {showPackages && (
+        <Card style={{ marginBottom: 14 }}>
+          <CardTitle>Package Options</CardTitle>
+          <div className="packages-container" style={{ display: "flex", gap: 8 }}>
+            {quote.tierComparison.map(tier => (
+              <div key={tier.key} style={{
+                flex: 1, background: tier.key === "standard" ? C.surfaceHigh : C.base, borderRadius: 8, padding: 14, textAlign: "center",
+                border: `1.5px solid ${tier.key === "standard" ? C.accent : C.surfaceBorder}`,
+              }}>
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: tier.key === "standard" ? C.text : C.textMuted, marginBottom: 5, textTransform: "uppercase" }}>{tier.label}</div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(tier.total, currency)}</div>
+                <div style={{ fontSize: 10.5, color: C.textMuted, marginTop: 3 }}>{tier.desc}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {/* Breakdown */}
       <Card style={{ marginBottom: 14 }}>
         <CardTitle>Price Breakdown</CardTitle>
-        <PriceRow label={`Base — ${quote.baseTypeLabel}`} value={fmt(quote.basePrice, currency)} />
+        {quote.basePrice > 0 && <PriceRow label={`Base — ${quote.baseTypeLabel}`} value={fmt(quote.basePrice, currency)} />}
         {quote.pagesCost > 0 && <PriceRow label="Pages" value={`+${fmt(quote.pagesCost, currency)}`} />}
         {quote.selectedAddons.map((a, i) => <PriceRow key={i} label={`${a.icon} ${a.label}`} value={`+${fmt(a.cost, currency)}`} />)}
         {quote.lineItemTotal > 0 && <PriceRow label="Line items" value={`+${fmt(quote.lineItemTotal, currency)}`} />}
@@ -424,19 +511,34 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
       </Card>
 
       {/* Payment schedule */}
-      <Card style={{ marginBottom: 14 }}>
-        <CardTitle>Payment Schedule</CardTitle>
-        <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <div style={{ background: C.base, borderRadius: 8, padding: 14, textAlign: "center", border: `1px solid ${C.surfaceBorder}` }}>
-            <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 4 }}>Advance ({quote.advancePct}%)</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: C.success, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.advanceAmount, currency)}</div>
+      {showPayment && (
+        <Card style={{ marginBottom: 14 }}>
+          <CardTitle>Payment Schedule</CardTitle>
+          <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div style={{ background: C.base, borderRadius: 8, padding: 14, textAlign: "center", border: `1px solid ${C.surfaceBorder}` }}>
+              <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 4 }}>Advance ({quote.advancePct}%)</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: C.success, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.advanceAmount, currency)}</div>
+            </div>
+            <div style={{ background: C.base, borderRadius: 8, padding: 14, textAlign: "center", border: `1px solid ${C.surfaceBorder}` }}>
+              <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 4 }}>On Delivery ({100 - quote.advancePct}%)</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.remainingAmount, currency)}</div>
+            </div>
           </div>
-          <div style={{ background: C.base, borderRadius: 8, padding: 14, textAlign: "center", border: `1px solid ${C.surfaceBorder}` }}>
-            <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 4 }}>On Delivery ({100 - quote.advancePct}%)</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.remainingAmount, currency)}</div>
-          </div>
-        </div>
-      </Card>
+          {upiQrDataUrl && (
+            <div style={{
+              marginTop: 12, padding: 12, background: C.base, borderRadius: 8,
+              border: `1px solid ${C.surfaceBorder}`, display: "flex", alignItems: "center", gap: 14,
+            }}>
+              <img src={upiQrDataUrl} alt="UPI QR" style={{ width: 84, height: 84, borderRadius: 6, background: "#fff", border: `1px solid ${C.surfaceBorder}`, flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: C.text, marginBottom: 2 }}>UPI QR included on PDF</div>
+                <div style={{ fontSize: 12, color: C.textSub }}>Pay {fmt(quote.advanceAmount > 0 ? quote.advanceAmount : quote.total, currency)} to <strong>{upiId}</strong></div>
+                <div style={{ fontSize: 11, color: C.textMuted, marginTop: 2 }}>Generated offline — zero external calls</div>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Milestones preview */}
       {(answers.milestones || []).length > 0 && (
@@ -455,7 +557,7 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
       )}
 
       <div style={{ fontSize: 11.5, color: C.textMuted, textAlign: "center", marginBottom: 16 }}>
-        Estimate valid 30 days · Final pricing subject to detailed scope
+        Estimate valid {validityDays} days · Final pricing subject to detailed scope
       </div>
 
       {/* Primary action */}

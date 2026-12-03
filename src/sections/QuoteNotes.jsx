@@ -21,7 +21,7 @@ export default function QuoteNotes({ answers, setAnswers }) {
                 label="Quote ID / Reference Number"
                 value={answers.quoteId || ""}
                 onChange={v => set("quoteId", v)}
-                placeholder="Auto-generated on export (e.g. QG-2026-01)"
+                placeholder="Auto-generated on export (e.g. DD-2026-01)"
               />
             </div>
             <button

@@ -36,6 +36,11 @@ export default function ClientInfo({ answers, setAnswers }) {
             onChange={v => set("clientPhone", v)} placeholder="+91 98765 43210"
             error={answers.clientPhone ? errors.clientPhone : null}
           />
+          <TextInput
+            label="Client GSTIN (optional)" value={answers.clientGst || ""}
+            onChange={v => set("clientGst", v.toUpperCase())} placeholder="27AABCU9603R1ZM"
+            hint="Shown on PDF & Client Portal if filled"
+          />
         </div>
       </Card>
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { fmt } from "../utils/calculate";
+import { extractUpiId, buildUpiUri, generateQrSvg } from "../utils/qr";
 import logo from "../quotelogo.png";
 import { C } from "./UI";
 
@@ -65,6 +66,9 @@ export default function ClientPortal() {
   const quote = data.quote || {};
   const profile = data.profile || null;
   const currency = data.currency || answers.currency || "INR";
+  const customMeta = data.customMeta || null;
+  const showPackages = customMeta ? !!customMeta.showPackages : true;
+  const showPayment = customMeta ? customMeta.showPayment !== false : true;
 
   const mode = answers?.mode || "freelancer";
   const MODE_PORTAL_LABELS = {
@@ -74,12 +78,22 @@ export default function ClientPortal() {
     contractor: { role: "Contractor / Trade Firm", projectSection: "Work & Site Scope Details", includedLabel: "Included Work & Tasks", deliverablesLabel: "Handover & Certificates", addonsSection: "Included Scope & Extras" },
     product: { role: "Store / Supplier", projectSection: "Order Details", includedLabel: "Product Batch & Specs", deliverablesLabel: "Physical Shipments", addonsSection: "Included Add-ons & Packaging" },
     agency: { role: "Agency / Studio", projectSection: "Campaign & SOW Details", includedLabel: "Campaign Scope Included", deliverablesLabel: "Campaign Assets & Deliverables", addonsSection: "Included Services & Deliverables" },
-    custom: { role: "Provider / Business", projectSection: "Project Details", includedLabel: "Included Scope", deliverablesLabel: "Deliverables", addonsSection: "Included Add-ons" },
+    custom: { role: customMeta?.customRole || "Provider / Business", projectSection: "Project Details", includedLabel: "Included Scope", deliverablesLabel: "Deliverables", addonsSection: "Included Add-ons" },
   };
   const portalLabels = MODE_PORTAL_LABELS[mode] || MODE_PORTAL_LABELS.freelancer;
 
   const freelancer = profile?.company || profile?.name || answers.freelancerName || portalLabels.role;
   const freelancerEmail = profile?.email || answers.freelancerEmail || "";
+  const upiId = extractUpiId(answers.paymentDetails || "");
+  const upiUri = upiId ? buildUpiUri({
+    upiId,
+    name: freelancer,
+    amount: quote.advanceAmount > 0 ? quote.advanceAmount : quote.total,
+    note: answers.quoteId ? `Quote ${answers.quoteId}` : "Quote Payment",
+  }) : null;
+  const upiQrDataUrl = upiUri
+    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(generateQrSvg(upiUri, 96))}`
+    : null;
 
   if (submitted) return (
     <div style={center}>
@@ -156,7 +170,7 @@ export default function ClientPortal() {
           <div style={{ fontSize: 13, color: C.textSub, marginBottom: 4 }}>{quote.baseTypeLabel}{quote.timeline ? ` · ${quote.timeline}` : ""}</div>
           {answers.clientName && (
             <div style={{ fontSize: 13, color: C.textSub }}>
-              Prepared for <strong>{answers.clientName}</strong>{answers.clientCompany ? ` · ${answers.clientCompany}` : ""}
+              Prepared for <strong>{answers.clientName}</strong>{answers.clientCompany ? ` · ${answers.clientCompany}` : ""}{answers.clientGst ? ` · GSTIN ${answers.clientGst}` : ""}
             </div>
           )}
           <div style={{ marginTop: 12, display: "inline-block", background: C.base, border: `1px solid ${C.surfaceBorder}`, borderRadius: 6, padding: "4px 12px", fontSize: 12, color: C.textMuted }}>
@@ -171,12 +185,12 @@ export default function ClientPortal() {
           </div>
         )}
 
-        <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
+        <div className="grid-2-col" style={{ display: "grid", gridTemplateColumns: (showPayment || showPackages) ? "1fr 1fr" : "1fr", gap: 16, marginBottom: 16 }}>
 
           {/* Breakdown */}
           <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px" }}>
             <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Price Breakdown</div>
-            <Row label={`Base — ${quote.baseTypeLabel}`} value={fmt(quote.basePrice, currency)} />
+            {quote.basePrice > 0 && <Row label={`Base — ${quote.baseTypeLabel}`} value={fmt(quote.basePrice, currency)} />}
             {quote.pagesCost > 0 && answers.service === "website" && <Row label="Pages" value={`+${fmt(quote.pagesCost, currency)}`} />}
             {(quote.selectedAddons || []).map((a, i) => <Row key={i} label={`${a.icon} ${a.label}`} value={`+${fmt(a.cost, currency)}`} />)}
             {quote.lineItemTotal > 0 && <Row label="Line items" value={`+${fmt(quote.lineItemTotal, currency)}`} />}
@@ -188,44 +202,60 @@ export default function ClientPortal() {
             </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {/* Payment */}
-            <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px" }}>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Payment</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                <div style={{ background: C.base, borderRadius: 8, padding: "10px 12px", border: `1px solid ${C.surfaceBorder}` }}>
-                  <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 2 }}>Advance ({quote.advancePct}%)</div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.advanceAmount, currency)}</div>
+          {(showPayment || showPackages) && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {/* Payment */}
+              {showPayment && (
+                <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px" }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Payment</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <div style={{ background: C.base, borderRadius: 8, padding: "10px 12px", border: `1px solid ${C.surfaceBorder}` }}>
+                      <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 2 }}>Advance ({quote.advancePct}%)</div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.advanceAmount, currency)}</div>
+                    </div>
+                    <div style={{ background: C.base, borderRadius: 8, padding: "10px 12px", border: `1px solid ${C.surfaceBorder}` }}>
+                      <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 2 }}>On Delivery ({100 - quote.advancePct}%)</div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.remainingAmount, currency)}</div>
+                    </div>
+                  </div>
+                  {answers.paymentDetails && (
+                    <div style={{ marginTop: 10, fontSize: 12, color: C.textSub }}>Pay via: {answers.paymentDetails}</div>
+                  )}
+                  {upiQrDataUrl && (
+                    <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.surfaceBorder}`, display: "flex", alignItems: "center", gap: 12 }}>
+                      <img src={upiQrDataUrl} alt="UPI QR" style={{ width: 76, height: 76, borderRadius: 6, border: `1px solid ${C.surfaceBorder}`, background: "#fff", flexShrink: 0 }} />
+                      <div style={{ fontSize: 11.5, color: C.textSub, lineHeight: 1.45 }}>
+                        <div style={{ fontWeight: 700, color: C.text }}>Scan UPI QR</div>
+                        <div>Advance: {fmt(quote.advanceAmount > 0 ? quote.advanceAmount : quote.total, currency)}</div>
+                        <div style={{ color: C.textMuted }}>{upiId}</div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <div style={{ background: C.base, borderRadius: 8, padding: "10px 12px", border: `1px solid ${C.surfaceBorder}` }}>
-                  <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 2 }}>On Delivery ({100 - quote.advancePct}%)</div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(quote.remainingAmount, currency)}</div>
+              )}
+
+              {/* Packages */}
+              {showPackages && (
+                <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px" }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Package Options</div>
+                  {(quote.tierComparison || []).map(t => (
+                    <div key={t.key} style={{
+                      display: "flex", justifyContent: "space-between",
+                      padding: "8px 10px", borderRadius: 6, marginBottom: 4,
+                      background: t.key === "standard" ? C.surfaceHigh : "transparent",
+                      border: `1px solid ${t.key === "standard" ? C.surfaceBorderHover : "transparent"}`,
+                    }}>
+                      <div>
+                        <div style={{ fontSize: 12.5, fontWeight: 600, color: C.text }}>{t.label}</div>
+                        <div style={{ fontSize: 11, color: C.textMuted }}>{t.desc}</div>
+                      </div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(t.total, currency)}</div>
+                    </div>
+                  ))}
                 </div>
-              </div>
-              {answers.paymentDetails && (
-                <div style={{ marginTop: 10, fontSize: 12, color: C.textSub }}>Pay via: {answers.paymentDetails}</div>
               )}
             </div>
-
-            {/* Packages */}
-            <div style={{ background: C.surface, border: `1px solid ${C.surfaceBorder}`, borderRadius: 10, padding: "20px" }}>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 12 }}>Package Options</div>
-              {(quote.tierComparison || []).map(t => (
-                <div key={t.key} style={{
-                  display: "flex", justifyContent: "space-between",
-                  padding: "8px 10px", borderRadius: 6, marginBottom: 4,
-                  background: t.key === "standard" ? C.surfaceHigh : "transparent",
-                  border: `1px solid ${t.key === "standard" ? C.surfaceBorderHover : "transparent"}`,
-                }}>
-                  <div>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: C.text }}>{t.label}</div>
-                    <div style={{ fontSize: 11, color: C.textMuted }}>{t.desc}</div>
-                  </div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(t.total, currency)}</div>
-                </div>
-              ))}
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Project details */}

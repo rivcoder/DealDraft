@@ -39,12 +39,12 @@ export function clamp(val, min, max) {
 
 // Safe allowed keys for template loading — prevents malicious key injection
 const ALLOWED_ANSWER_KEYS = [
-  "service","baseType","pages","revisions","timeline","currency","discount",
+  "mode","service","baseType","pages","revisions","timeline","currency","discount",
   "discountPct","includeGst","advancePct","lineItems","milestones","platforms",
-  "paymentMethods","clientName","clientCompany","clientEmail","clientPhone",
+  "paymentMethods","clientName","clientCompany","clientEmail","clientPhone","clientGst",
   "projectName","projectDescription","projectCategory","startDate","endDate",
   "scopeIncluded","scopeExcluded","deliverables","contentWriting","pageCount",
-  "extraRevisionCost","paymentDueDays","paymentDetails","latePaymentCharge",
+  "consultingHours","extraRevisionCost","paymentDueDays","paymentDetails","latePaymentCharge",
   "latePaymentGrace","termsText","cancellationPolicy","confidentialityClause",
   "includeApproval","notes","internalNotes","validityDays","quoteId",
   // addons — website
@@ -77,7 +77,7 @@ export function fmt(amount, currency = "INR") {
   if (!isFinite(amount) || isNaN(amount)) return currency === "USD" ? "$0" : "₹0";
   const rounded = Math.round(amount);
   if (currency === "USD") {
-    const rate = 83; // INR per USD — matches pricing data
+    const rate = 92; // INR per USD — matches pricing data
     return "$" + Math.round(rounded / rate).toLocaleString("en-US");
   }
   return "₹" + rounded.toLocaleString("en-IN");
@@ -94,7 +94,7 @@ export function getTodayDate() {
 export function generateQuoteId() {
   const t = Date.now().toString(36).toUpperCase();
   const r = Math.random().toString(36).substring(2, 5).toUpperCase();
-  return `QG-${t}-${r}`;
+  return `DD-${t}-${r}`;
 }
 
 export function calculateQuote(answers) {
@@ -120,7 +120,12 @@ export function calculateQuote(answers) {
     baseKey = Object.keys(service.base || {})[0];
   }
   const baseConfig = service.base?.[baseKey];
-  const basePrice = baseConfig ? baseConfig.price : 0;
+  const isHourlyBase = baseKey === "hourly";
+  const consultingHours = isHourlyBase ? clamp(answers.consultingHours ?? 1, 1, 9999) : 1;
+  const basePrice = baseConfig ? baseConfig.price * consultingHours : 0;
+  const resolvedBaseLabel = baseConfig
+    ? (isHourlyBase ? `${baseConfig.label} (${consultingHours} hr${consultingHours === 1 ? "" : "s"})` : baseConfig.label)
+    : "";
 
   // Pages cost (website only)
   let pagesCost = 0;
@@ -200,7 +205,7 @@ export function calculateQuote(answers) {
     timelineLabel: TIMELINE[answers.timeline]?.label || "",
     tierComparison,
     serviceLabel: service.label,
-    baseTypeLabel: baseConfig?.label || "",
+    baseTypeLabel: resolvedBaseLabel,
     validUntil: getValidityDate(answers.validityDays ?? 30),
     createdOn: getTodayDate(),
     advancePct, advanceAmount, remainingAmount,

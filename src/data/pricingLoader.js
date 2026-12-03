@@ -6,6 +6,50 @@ import * as agency from "./pricing.agency";
 import * as business from "./pricing.business";
 import * as contractor from "./pricing.contractor";
 import * as product from "./pricing.product";
+import * as customBlank from "./pricing.custom";
+
+const CUSTOM_CONFIG_KEY = "quotegen_custom_config";
+
+export const DEFAULT_CUSTOM_CONFIG = {
+  roleName: "",
+  catalogBase: "blank", // "blank" | "freelancer" | "agency" | "business" | "contractor" | "product"
+  chargeStyle: "fixed", // "fixed" | "hourly" | "quantity" | "custom"
+  showPackages: false,
+  showTaxDiscount: true,
+  sections: {
+    project: true,
+    payment: true,
+    milestones: true,
+    notes: true,
+    terms: true,
+  },
+};
+
+export function loadCustomConfig() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CUSTOM_CONFIG_KEY) || "null");
+    if (!raw || typeof raw !== "object") return DEFAULT_CUSTOM_CONFIG;
+    return {
+      ...DEFAULT_CUSTOM_CONFIG,
+      ...raw,
+      sections: {
+        ...DEFAULT_CUSTOM_CONFIG.sections,
+        ...(raw.sections && typeof raw.sections === "object" ? raw.sections : {}),
+      },
+    };
+  } catch {
+    return DEFAULT_CUSTOM_CONFIG;
+  }
+}
+
+export function saveCustomConfig(cfg) {
+  try {
+    localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(cfg));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const PRICING_MAP = {
   freelancer,
@@ -14,10 +58,17 @@ const PRICING_MAP = {
   consultant: business, // alias
   contractor,
   product,
-  custom: freelancer,   // custom starts from freelancer base
+  custom: customBlank,
 };
 
 export function getPricingForMode(mode) {
+  if (mode === "custom") {
+    const cfg = loadCustomConfig();
+    if (cfg.catalogBase && cfg.catalogBase !== "blank" && PRICING_MAP[cfg.catalogBase]) {
+      return PRICING_MAP[cfg.catalogBase];
+    }
+    return customBlank;
+  }
   return PRICING_MAP[mode] || freelancer;
 }
 
@@ -32,6 +83,7 @@ export function getDefaultServiceForMode(mode) {
 
 export function findModeForService(serviceName) {
   if (!serviceName) return null;
+  if (serviceName === "custom") return "custom";
   const modes = ["freelancer", "agency", "business", "contractor", "product"];
   for (const m of modes) {
     const pricing = PRICING_MAP[m];
@@ -178,19 +230,33 @@ MODE_NAV_LABELS.consultant = MODE_NAV_LABELS.business;
 
 export function getNavForMode(mode) {
   const labels = MODE_NAV_LABELS[mode] || MODE_NAV_LABELS.freelancer;
-  return [
-    { id: "profile",     label: labels.profile,       icon: "◈", group: "setup"  },
-    { id: "preferences", label: "Preferences & PIN",  icon: "⚙", group: "setup"  },
-    { id: "client",      label: labels.client,        icon: "⊕", group: "quote"  },
-    { id: "project",     label: labels.project,       icon: "⊞", group: "quote"  },
-    { id: "pricing",     label: labels.pricing,       icon: "◇", group: "quote"  },
-    { id: "payment",     label: labels.payment,       icon: "⊟", group: "quote"  },
-    { id: "milestones",  label: labels.milestones,    icon: "◎", group: "quote"  },
-    { id: "notes",       label: "Notes & Validity",   icon: "¶", group: "quote"  },
-    { id: "terms",       label: labels.terms,         icon: "≡", group: "quote"  },
-    { id: "preview",     label: labels.preview,       icon: "↗", group: "export" },
-    { id: "templates",   label: labels.templates,     icon: "⊟", group: "tools"  },
-    { id: "history",     label: labels.history,       icon: "⊙", group: "tools"  },
-    { id: "backup",      label: "Backup & Data",      icon: "⇄", group: "tools"  },
+  const customCfg = mode === "custom" ? loadCustomConfig() : null;
+  const profileLabel = customCfg?.roleName
+    ? `${customCfg.roleName} Profile`
+    : labels.profile;
+
+  const all = [
+    { id: "profile",     label: profileLabel,        icon: "◈", group: "setup"  },
+    { id: "preferences", label: "Preferences & PIN", icon: "⚙", group: "setup"  },
+    { id: "client",      label: labels.client,       icon: "⊕", group: "quote"  },
+    { id: "project",     label: labels.project,      icon: "⊞", group: "quote"  },
+    { id: "pricing",     label: labels.pricing,      icon: "◇", group: "quote"  },
+    { id: "payment",     label: labels.payment,      icon: "⊟", group: "quote"  },
+    { id: "milestones",  label: labels.milestones,   icon: "◎", group: "quote"  },
+    { id: "notes",       label: "Notes & Validity",  icon: "¶", group: "quote"  },
+    { id: "terms",       label: labels.terms,        icon: "≡", group: "quote"  },
+    { id: "preview",     label: labels.preview,      icon: "↗", group: "export" },
+    { id: "templates",   label: labels.templates,    icon: "⊟", group: "tools"  },
+    { id: "history",     label: labels.history,      icon: "⊙", group: "tools"  },
+    { id: "backup",      label: "Backup & Data",     icon: "⇄", group: "tools"  },
   ];
+
+  if (!customCfg) return all;
+
+  return all.filter(item => {
+    if (["project", "payment", "milestones", "notes", "terms"].includes(item.id)) {
+      return customCfg.sections?.[item.id] !== false;
+    }
+    return true;
+  });
 }

@@ -1,13 +1,15 @@
 import { useState, useRef } from "react";
 import { SectionTitle, TextInput, Btn, Card, CardTitle, Divider, C } from "../components/UI";
 import { saveFreelancerProfile, validateLogo } from "../utils/calculate";
-import { MODE_NAV_LABELS } from "../data/pricingLoader";
+import { MODE_NAV_LABELS, loadCustomConfig } from "../data/pricingLoader";
 
 const ff = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 export default function FreelancerProfile({ profile, setProfile, mode }) {
   const activeMode = mode || localStorage.getItem("quotegen_mode") || "freelancer";
   const navInfo = MODE_NAV_LABELS[activeMode] || MODE_NAV_LABELS.freelancer;
+  const customCfg = activeMode === "custom" ? loadCustomConfig() : null;
+  const profileHeading = customCfg?.roleName ? `${customCfg.roleName} Profile` : navInfo.profile;
   const [form, setForm] = useState(profile || {
     name: "", company: "", email: "", phone: "", website: "", gst: "", logo: null,
   });
@@ -41,8 +43,8 @@ export default function FreelancerProfile({ profile, setProfile, mode }) {
 
   return (
     <div>
-      <SectionTitle sub="Saved permanently — auto-fills every quote you create">
-        {navInfo.profile}
+      <SectionTitle sub="Saved in your browser — auto-fills every quote you create">
+        {profileHeading}
       </SectionTitle>
 
       {/* Logo upload */}
