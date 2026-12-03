@@ -1,14 +1,14 @@
 {
   "files": {
     "main.css": "/DealDraft/static/css/main.8790d537.css",
-    "main.js": "/DealDraft/static/js/main.1944230b.js",
+    "main.js": "/DealDraft/static/js/main.6c28095d.js",
     "static/media/quotelogo.png": "/DealDraft/static/media/quotelogo.6839c64a28f95c36fc2d.png",
     "index.html": "/DealDraft/index.html",
     "main.8790d537.css.map": "/DealDraft/static/css/main.8790d537.css.map",
-    "main.1944230b.js.map": "/DealDraft/static/js/main.1944230b.js.map"
+    "main.6c28095d.js.map": "/DealDraft/static/js/main.6c28095d.js.map"
   },
   "entrypoints": [
     "static/css/main.8790d537.css",
-    "static/js/main.1944230b.js"
+    "static/js/main.6c28095d.js"
   ]
 }
