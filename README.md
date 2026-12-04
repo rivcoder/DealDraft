@@ -56,7 +56,8 @@ Pick your workspace profile — services, pricing, and contract terms adapt to y
 - 👔 Consultant (hourly consulting, coaching, project consulting, fractional CXO)
 - 🏗 Contractor (construction, interior design, civil work)
 - 🛒 Product Seller (digital products, physical goods, wholesale)
-- ✏️ Custom (start from freelancer base)
+- 🎉 Events & Photography (event planning, photo & film, catering)
+- ✏️ Custom (4-step questionnaire to configure your own sections, role, and pricing style)
 
 ### Security
 - 4-digit PIN lock hashed with SHA-256 (Web Crypto API), 5-attempt limit with 30s lockout

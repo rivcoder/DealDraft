@@ -77,6 +77,7 @@ export default function ClientPortal() {
     consultant: { role: "Consultant / Advisory Firm", projectSection: "Engagement & Scope Details", includedLabel: "Included Services & Scope", deliverablesLabel: "Key Deliverables & Reports", addonsSection: "Included Services & Support" },
     contractor: { role: "Contractor / Trade Firm", projectSection: "Work & Site Scope Details", includedLabel: "Included Work & Tasks", deliverablesLabel: "Handover & Certificates", addonsSection: "Included Scope & Extras" },
     product: { role: "Store / Supplier", projectSection: "Order Details", includedLabel: "Product Batch & Specs", deliverablesLabel: "Physical Shipments", addonsSection: "Included Add-ons & Packaging" },
+    events: { role: "Event / Studio Team", projectSection: "Event & Venue Details", includedLabel: "Included Coverage & Setup", deliverablesLabel: "Event Deliverables", addonsSection: "Included Event & Crew Add-ons" },
     agency: { role: "Agency / Studio", projectSection: "Campaign & SOW Details", includedLabel: "Campaign Scope Included", deliverablesLabel: "Campaign Assets & Deliverables", addonsSection: "Included Services & Deliverables" },
     custom: { role: customMeta?.customRole || "Provider / Business", projectSection: "Project Details", includedLabel: "Included Scope", deliverablesLabel: "Deliverables", addonsSection: "Included Add-ons" },
   };

@@ -44,6 +44,15 @@ const MODE_CATEGORIES = {
     { value: "wholesale", label: "Wholesale & B2B Supply Contract" },
     { value: "other", label: "Other Product Sales" },
   ],
+  events: [
+    { value: "", label: "Select a category..." },
+    { value: "wedding", label: "Wedding & Celebrations" },
+    { value: "corporateEvent", label: "Corporate Event / Conference" },
+    { value: "photography", label: "Photography & Videography" },
+    { value: "catering", label: "Catering & Hospitality" },
+    { value: "party", label: "Private Party / Reception" },
+    { value: "other", label: "Other Event Services" },
+  ],
   custom: [
     { value: "", label: "Select a category..." },
     { value: "custom", label: "Custom Project" },
@@ -82,6 +91,12 @@ const MODE_PLATFORMS = {
     { value: "digital", label: "Digital Download", icon: "💻" },
     { value: "wholesale", label: "Wholesale Freight", icon: "📦" },
     { value: "store", label: "Retail Pickup", icon: "🏪" },
+  ],
+  events: [
+    { value: "indoor", label: "Indoor Venue / Banquet", icon: "🏛️" },
+    { value: "outdoor", label: "Outdoor Lawn / Resort", icon: "🌿" },
+    { value: "destination", label: "Destination Event", icon: "✈️" },
+    { value: "studio", label: "Studio Shoot", icon: "📸" },
   ],
   custom: [
     { value: "online", label: "Online", icon: "🌐" },
@@ -140,6 +155,16 @@ const MODE_PLACEHOLDERS = {
     includedLabel: "✅ Campaign Scope & Services",
     excludedLabel: "❌ Explicitly Excluded",
     deliverablesLabel: "📦 Campaign Assets & Reports",
+  },
+  events: {
+    projectName: "e.g. Sharma Wedding & Reception — 250 Guests",
+    projectDescription: "Describe the event — venue city, guest count, event dates, schedule, and special requirements...",
+    scopeIncluded: "List what's included, one per line:\n- Full-day photography & highlight film crew\n- Stage decor, lighting & sound setup\n- On-site coordination team (8 hours)",
+    scopeExcluded: "List what's NOT included:\n- Venue rental & municipal sound permits\n- Outstation travel & crew accommodation\n- Overtime beyond scheduled event hours",
+    deliverables: "What the client will receive:\n- 400+ edited high-res photos within 14 days\n- 4-minute highlight reel & full ceremony edit\n- On-site stage & decor execution as per moodboard",
+    includedLabel: "✅ Included Coverage & Setup",
+    excludedLabel: "❌ Explicitly Excluded",
+    deliverablesLabel: "📦 Event Deliverables",
   },
   custom: {
     projectName: "e.g. Custom Client Engagement",
@@ -206,7 +231,7 @@ export default function ProjectDetails({ answers, setAnswers }) {
       {/* Platform / Medium */}
       <Card style={{ marginBottom: 14 }}>
         <CardTitle>
-          {mode === "business" || mode === "consultant" ? "Delivery Format" : mode === "contractor" ? "Execution Location" : mode === "product" ? "Delivery / Distribution Channel" : "Target Platform"}
+          {mode === "business" || mode === "consultant" ? "Delivery Format" : mode === "contractor" ? "Execution Location" : mode === "product" ? "Delivery / Distribution Channel" : mode === "events" ? "Venue / Event Setting" : "Target Platform"}
         </CardTitle>
         <CheckboxGroup
           options={platformOptions}

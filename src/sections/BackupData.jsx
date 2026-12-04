@@ -12,7 +12,7 @@ import {
 } from "../utils/calculate";
 import { loadCustomConfig, saveCustomConfig, DEFAULT_CUSTOM_CONFIG } from "../data/pricingLoader";
 
-const VALID_CATALOG_BASES = ["blank", "freelancer", "agency", "business", "contractor", "product"];
+const VALID_CATALOG_BASES = ["blank", "freelancer", "agency", "business", "contractor", "product", "events"];
 const VALID_CHARGE_STYLES = ["fixed", "hourly", "quantity", "custom"];
 
 function sanitizeCustomConfig(raw) {

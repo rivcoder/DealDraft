@@ -88,6 +88,32 @@ ${freelancer}'s total liability for defective products is strictly limited to re
 This agreement is governed by the laws of India.`;
   }
 
+  if (mode === "events") {
+    return `1. EVENT SCOPE & COVERAGE
+${freelancer} will provide event services, crew, equipment, or catering strictly as detailed in this quotation for the agreed event date(s) and venue.
+
+2. BOOKING DEPOSIT & DATE LOCK
+Event dates are confirmed only upon receipt of the booking advance. Remaining balance must be cleared prior to or on the event date as per the payment schedule.
+
+3. GUEST COUNT, OVERTIME & ADD-ONS
+Final guest counts (for catering/seating) must be confirmed at least 5 days before the event. Extra hours, additional guests, or last-minute setup changes will be billed separately.
+
+4. VENUE ACCESS, POWER & PERMITS
+The client/host is responsible for venue entry permissions, power supply, vendor meals (for full-day crews), and any local sound/event permits.
+
+5. CANCELLATION & RESCHEDULING
+Booking advances are non-refundable in case of client cancellation. Date rescheduling is subject to crew/vendor availability with at least 14 days prior notice.
+
+6. WEATHER & FORCE MAJEURE
+${freelancer} is not liable for delays, outdoor setup changes, or disruptions caused by rain, natural events, venue restrictions, or circumstances beyond reasonable control.
+
+7. MEDIA & DELIVERY TIMELINES (IF APPLICABLE)
+Edited photos/videos will be delivered within the agreed timeline after final balance settlement. Raw footage is delivered only if explicitly included.
+
+8. GOVERNING LAW
+This agreement is governed by the laws of India.`;
+  }
+
   if (mode === "agency") {
     return `1. CAMPAIGN SCOPE & DELIVERABLES
 ${freelancer} will execute campaign deliverables, creative assets, and marketing services as outlined in this quotation.

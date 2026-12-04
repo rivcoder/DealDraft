@@ -8,6 +8,7 @@ const TEMPLATE_PLACEHOLDERS = {
   consultant: "e.g. Executive Strategy Package",
   contractor: "e.g. Commercial Renovation Package",
   product: "e.g. Bulk Product Supply Order",
+  events: "e.g. Full-Day Wedding Photo + Film Package",
   agency: "e.g. Q4 Brand & Ad Campaign",
   custom: "e.g. Custom Quote Template",
 };

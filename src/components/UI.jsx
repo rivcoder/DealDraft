@@ -1,5 +1,6 @@
 // ─── DESIGN SYSTEM — DealDraft Neutral Editorial ──────────────────────────────
 // Typography: Inter | Palette: Alabaster stone canvas, pure white surfaces, ink accents
+import { useState, useEffect, useRef } from "react";
 
 export const C = {
   // Backgrounds
@@ -196,14 +197,178 @@ export function Toggle({ label, checked, onChange, sublabel }) {
   );
 }
 
-export function ChoiceCard({ option, selected, onClick }) {
+function InlinePriceInput({ value, presetPrice, onPriceChange, prefix = "₹", suffix = "", usdText = "", ariaLabel = "Custom price", compact = false }) {
+  const effective = value ?? presetPrice ?? 0;
+  const isModified = value !== undefined && value !== null && value !== "" && Number(value) !== Number(presetPrice);
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState(String(effective));
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!focused) setDraft(String(effective));
+  }, [effective, focused]);
+
+  const stop = (e) => e.stopPropagation();
+
+  const focusInput = (e) => {
+    e.stopPropagation();
+    if (e.target !== inputRef.current) {
+      inputRef.current?.focus();
+    }
+  };
+
+  const handleChange = (e) => {
+    const cleaned = e.target.value.replace(/[^\d]/g, "");
+    setDraft(cleaned);
+    if (cleaned === "") return;
+    const parsed = Math.min(Math.max(parseInt(cleaned, 10), 0), 99999999);
+    onPriceChange(parsed === presetPrice ? undefined : parsed);
+  };
+
+  const handleBlur = () => {
+    setFocused(false);
+    if (draft.trim() === "") {
+      onPriceChange(undefined);
+      setDraft(String(presetPrice ?? 0));
+    }
+  };
+
+  const inputChars = Math.max(draft.length || 1, 6);
+
   return (
-    <button type="button" onClick={onClick} style={{
+    <span
+      onClick={stop}
+      onMouseDown={stop}
+      style={{
+        display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap",
+      }}
+    >
+      <span
+        onClick={focusInput}
+        style={{
+          display: "inline-flex", alignItems: "center", gap: 5,
+          minHeight: compact ? 34 : 38,
+          background: "#FFFFFF",
+          border: `1.5px solid ${focused ? C.accent : C.surfaceBorderHover}`,
+          boxShadow: focused ? `0 0 0 3px ${C.accentGlow}` : "none",
+          borderRadius: 8,
+          padding: compact ? "3px 5px 3px 10px" : "4px 6px 4px 11px",
+          cursor: "text",
+          boxSizing: "border-box",
+          transition: "border-color 0.15s, box-shadow 0.15s",
+        }}
+      >
+        <span style={{ fontSize: compact ? 13 : 14, fontWeight: 600, color: C.textMuted, userSelect: "none" }}>
+          {prefix}
+        </span>
+        <input
+          ref={inputRef}
+          type="text"
+          inputMode="numeric"
+          aria-label={ariaLabel}
+          value={draft}
+          onFocus={(e) => { setFocused(true); e.target.select(); }}
+          onBlur={handleBlur}
+          onChange={handleChange}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+            if (e.key === "Escape") { setDraft(String(effective)); e.currentTarget.blur(); }
+          }}
+          style={{
+            width: `${Math.min(inputChars + 1, 10)}ch`,
+            minWidth: compact ? 64 : 76,
+            border: "none", outline: "none", background: "transparent",
+            color: C.text, fontWeight: 700, fontSize: compact ? 13.5 : 14.5,
+            fontFamily: ff, fontVariantNumeric: "tabular-nums",
+            padding: 0, textAlign: compact ? "right" : "left",
+          }}
+        />
+        {suffix && (
+          <span style={{ fontSize: 12, color: C.textMuted, fontWeight: 500, userSelect: "none" }}>
+            {suffix}
+          </span>
+        )}
+        <button
+          type="button"
+          title="Edit amount"
+          aria-label={`Edit ${ariaLabel}`}
+          onClick={focusInput}
+          style={{
+            display: "inline-flex", alignItems: "center", gap: 4,
+            height: compact ? 26 : 28,
+            padding: compact ? "0 7px" : "0 8px",
+            borderRadius: 6,
+            border: `1px solid ${focused ? C.accent : C.surfaceBorder}`,
+            background: focused ? C.accent : C.surfaceHigh,
+            color: focused ? "#FFFFFF" : C.textSub,
+            fontSize: 11.5, fontWeight: 600, fontFamily: ff,
+            cursor: "pointer", flexShrink: 0,
+            transition: "all 0.15s",
+          }}
+        >
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M11.7 2.3a1.5 1.5 0 0 1 2.1 2.1L5.4 12.8l-3 .8.8-3 8.5-8.3Z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {!compact && <span>Edit</span>}
+        </button>
+      </span>
+      {isModified && (
+        <button
+          type="button"
+          title={`Reset to preset (₹${Number(presetPrice ?? 0).toLocaleString("en-IN")})`}
+          onClick={(e) => { e.stopPropagation(); onPriceChange(undefined); setDraft(String(presetPrice ?? 0)); }}
+          style={{
+            border: `1px solid ${C.surfaceBorderHover}`, background: "#FFFFFF",
+            color: C.textSub, borderRadius: 7,
+            height: compact ? 34 : 38,
+            padding: compact ? "0 9px" : "0 11px",
+            fontSize: 12.5, fontWeight: 600, lineHeight: 1, cursor: "pointer", fontFamily: ff,
+          }}
+        >
+          {compact ? "↺" : "↺ Reset"}
+        </button>
+      )}
+      {usdText && (
+        <span style={{ fontSize: 12, color: C.textMuted, fontVariantNumeric: "tabular-nums" }}>
+          ({usdText})
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function ChoiceCard({ option, selected, onClick, onPriceChange, customPrice, priceSuffix = "", usdText = "" }) {
+  const canEdit = selected && typeof onPriceChange === "function" && option.price !== undefined;
+  const displayPrice = customPrice !== undefined && customPrice !== null && customPrice !== ""
+    ? Number(customPrice)
+    : option.price;
+  const Container = canEdit ? "div" : "button";
+  const containerProps = canEdit
+    ? {
+        role: "button",
+        tabIndex: 0,
+        onKeyDown: (e) => {
+          if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
+            e.preventDefault();
+            onClick();
+          }
+        },
+      }
+    : { type: "button" };
+
+  return (
+    <Container {...containerProps} onClick={onClick} style={{
       background: selected ? C.surfaceHigh : C.surface,
       border: `1.5px solid ${selected ? C.accent : C.surfaceBorder}`,
       borderRadius: 8, padding: "11px 13px",
       cursor: "pointer", textAlign: "left",
-      color: C.text, width: "100%",
+      color: C.text, width: "100%", boxSizing: "border-box",
       fontFamily: ff, transition: "background 0.15s, border-color 0.15s",
     }}
     onMouseEnter={e => { if (!selected) { e.currentTarget.style.background = "#FAFAF8"; e.currentTarget.style.borderColor = C.surfaceBorderHover; } }}
@@ -212,13 +377,27 @@ export function ChoiceCard({ option, selected, onClick }) {
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 9, minWidth: 0, flex: 1 }}>
           {option.icon && <span style={{ fontSize: 16, lineHeight: 1.3, flexShrink: 0 }}>{option.icon}</span>}
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontWeight: 600, fontSize: 13.5, color: C.text, lineHeight: 1.3 }}>{option.label}</div>
             {option.desc && <div style={{ fontSize: 12, color: C.textMuted, marginTop: 2, lineHeight: 1.4 }}>{option.desc}</div>}
-            {option.price !== undefined && option.price > 0 && (
-              <div style={{ fontSize: 12, color: C.text, marginTop: 4, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-                ₹{option.price.toLocaleString("en-IN")}
+            {canEdit ? (
+              <div style={{ marginTop: 6 }}>
+                <InlinePriceInput
+                  value={customPrice}
+                  presetPrice={option.price}
+                  onPriceChange={onPriceChange}
+                  prefix="₹"
+                  suffix={priceSuffix}
+                  usdText={usdText}
+                  ariaLabel={`${option.label} working price`}
+                />
               </div>
+            ) : (
+              option.price !== undefined && (displayPrice > 0 || customPrice !== undefined) && (
+                <div style={{ fontSize: 12, color: C.text, marginTop: 4, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+                  ₹{Number(displayPrice).toLocaleString("en-IN")}{priceSuffix}
+                </div>
+              )
             )}
           </div>
         </div>
@@ -232,21 +411,39 @@ export function ChoiceCard({ option, selected, onClick }) {
           {selected && <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#fff" }} />}
         </div>
       </div>
-    </button>
+    </Container>
   );
 }
 
-export function FeatureToggle({ option, checked, onChange }) {
+export function FeatureToggle({ option, checked, onChange, onPriceChange, customPrice, priceSuffix = "", usdText = "" }) {
+  const canEdit = checked && typeof onPriceChange === "function" && option.price !== undefined;
+  const displayPrice = customPrice !== undefined && customPrice !== null && customPrice !== ""
+    ? Number(customPrice)
+    : option.price;
+  const Container = canEdit ? "div" : "button";
+  const containerProps = canEdit
+    ? {
+        role: "button",
+        tabIndex: 0,
+        onKeyDown: (e) => {
+          if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
+            e.preventDefault();
+            onChange(!checked);
+          }
+        },
+      }
+    : { type: "button" };
+
   return (
-    <button type="button" onClick={() => onChange(!checked)} style={{
-      display: "flex", alignItems: "center", gap: 10,
+    <Container {...containerProps} onClick={() => onChange(!checked)} style={{
+      display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
       background: checked ? C.surfaceHigh : "transparent",
       border: "none",
       borderBottom: `1px solid ${C.surfaceBorder}`,
       borderRadius: 0,
       padding: "11px 10px",
       cursor: "pointer", color: C.text,
-      textAlign: "left", width: "100%",
+      textAlign: "left", width: "100%", boxSizing: "border-box",
       fontFamily: ff, transition: "background 0.12s",
     }}
     onMouseEnter={e => { if (!checked) e.currentTarget.style.background = "#FAFAF8"; }}
@@ -266,13 +463,26 @@ export function FeatureToggle({ option, checked, onChange }) {
         )}
       </div>
       {option.icon && <span style={{ fontSize: 14, flexShrink: 0 }}>{option.icon}</span>}
-      <span style={{ flex: 1, fontSize: 13.5, color: C.text, fontWeight: checked ? 600 : 400 }}>{option.label}</span>
-      {option.price !== undefined && (
-        <span style={{ fontSize: 12.5, color: checked ? C.text : C.textMuted, fontWeight: checked ? 600 : 500, fontVariantNumeric: "tabular-nums" }}>
-          +₹{option.price.toLocaleString("en-IN")}
-        </span>
+      <span style={{ flex: "1 1 130px", fontSize: 13.5, color: C.text, fontWeight: checked ? 600 : 400 }}>{option.label}</span>
+      {canEdit ? (
+        <InlinePriceInput
+          compact
+          value={customPrice}
+          presetPrice={option.price}
+          onPriceChange={onPriceChange}
+          prefix="+₹"
+          suffix={priceSuffix}
+          usdText={usdText}
+          ariaLabel={`${option.label} working price`}
+        />
+      ) : (
+        option.price !== undefined && (
+          <span style={{ fontSize: 12.5, color: checked ? C.text : C.textMuted, fontWeight: checked ? 600 : 500, fontVariantNumeric: "tabular-nums" }}>
+            +₹{Number(displayPrice).toLocaleString("en-IN")}{priceSuffix}
+          </span>
+        )
       )}
-    </button>
+    </Container>
   );
 }
 

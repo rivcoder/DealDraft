@@ -6,21 +6,23 @@ import { C, Card, CardTitle, TextInput, ChoiceCard, Toggle, Btn } from "./UI";
 const ff = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 const MODES = [
-  { id: "freelancer", icon: "🧑‍💻", title: "Freelancer",      desc: "Solo dev, designer, writer",   tags: ["Web Dev", "Design", "Content"] },
-  { id: "agency",     icon: "🏢",   title: "Agency / Studio", desc: "Small team or creative studio",tags: ["Digital Agency", "Dev Shop"] },
-  { id: "business",   icon: "👔",   title: "Consultant",      desc: "Coach, trainer, consultant",   tags: ["Consulting", "Coaching"] },
-  { id: "contractor", icon: "🏗",   title: "Contractor",      desc: "Construction, interior, civil",tags: ["Construction", "Interior"] },
-  { id: "product",    icon: "🛒",   title: "Product Seller",  desc: "Physical or digital goods",    tags: ["E-commerce", "Wholesale"] },
-  { id: "custom",     icon: "✏️",   title: "Custom",          desc: "Build your own quote layout",  tags: ["Tailored setup"] },
+  { id: "freelancer", icon: "🧑‍💻", title: "Freelancer",          desc: "Solo dev, designer, writer",      tags: ["Web Dev", "Design", "Content"] },
+  { id: "agency",     icon: "🏢",   title: "Agency / Studio",     desc: "Small team or creative studio",   tags: ["Digital Agency", "Dev Shop"] },
+  { id: "business",   icon: "👔",   title: "Consultant",          desc: "Coach, trainer, consultant",      tags: ["Consulting", "Coaching"] },
+  { id: "contractor", icon: "🏗",   title: "Contractor",          desc: "Construction, interior, civil",   tags: ["Construction", "Interior"] },
+  { id: "product",    icon: "🛒",   title: "Product Seller",      desc: "Physical or digital goods",       tags: ["E-commerce", "Wholesale"] },
+  { id: "events",     icon: "🎉",   title: "Events & Photography",desc: "Planners, photo/film, catering",  tags: ["Events", "Photo & Film", "Catering"] },
+  { id: "custom",     icon: "✏️",   title: "Custom Workspace",    desc: "Answer 4 quick questions to arrange your own sections & pricing", tags: ["Tailored setup"] },
 ];
 
 const CATALOG_BASES = [
-  { value: "blank",      label: "Custom Line Items Only",     desc: "Clean slate — add your own items, hours, or units", icon: "✏️" },
+  { value: "blank",      label: "Custom Line Items Only",      desc: "Clean slate — add your own items, hours, or units", icon: "✏️" },
   { value: "freelancer", label: "Digital & Creative Services", desc: "Start with Web, Mobile, UI/UX & Branding presets",  icon: "🧑‍💻" },
   { value: "business",   label: "Consulting & Coaching",       desc: "Start with Hourly, Workshops, Audits & Retainers",   icon: "👔" },
   { value: "agency",     label: "Agency & Marketing",          desc: "Start with Campaigns, Retainers & Rate Cards",       icon: "🏢" },
   { value: "contractor", label: "Trades & Contracting",        desc: "Start with Construction, Interior & Civil scopes",   icon: "🏗" },
   { value: "product",    label: "Products & Wholesale",        desc: "Start with Physical, Digital & Batch orders",        icon: "🛒" },
+  { value: "events",     label: "Events & Photography",        desc: "Start with Event Planning, Photo/Film & Catering",   icon: "🎉" },
 ];
 
 const CHARGE_STYLES = [
@@ -226,6 +228,7 @@ export default function ModeSelector({ onSelect, initialStep = "pick" }) {
               onMouseEnter={() => setHovering(m.id)}
               onMouseLeave={() => setHovering(null)}
               style={{
+                gridColumn: m.id === "custom" ? "1 / -1" : "auto",
                 background: isSelected ? C.surfaceHigh : C.surface,
                 border: `1.5px solid ${isSelected ? C.accent : isHover ? C.surfaceBorderHover : C.surfaceBorder}`,
                 borderRadius: 10, padding: "16px 14px",

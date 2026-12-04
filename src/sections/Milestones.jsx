@@ -8,6 +8,7 @@ const MILESTONE_PLACEHOLDERS = {
   consultant: "e.g. Discovery & Operational Audit",
   contractor: "e.g. Site Prep & Foundation",
   product: "e.g. Production & Quality Inspection",
+  events: "e.g. Booking Lock & Date Reservation",
   agency: "e.g. Creative Concept Sign-Off",
   custom: "e.g. Phase 1 Deliverable",
 };

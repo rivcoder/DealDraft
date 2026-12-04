@@ -6,6 +6,7 @@ import * as agency from "./pricing.agency";
 import * as business from "./pricing.business";
 import * as contractor from "./pricing.contractor";
 import * as product from "./pricing.product";
+import * as events from "./pricing.events";
 import * as customBlank from "./pricing.custom";
 
 const CUSTOM_CONFIG_KEY = "quotegen_custom_config";
@@ -58,6 +59,7 @@ const PRICING_MAP = {
   consultant: business, // alias
   contractor,
   product,
+  events,
   custom: customBlank,
 };
 
@@ -84,7 +86,7 @@ export function getDefaultServiceForMode(mode) {
 export function findModeForService(serviceName) {
   if (!serviceName) return null;
   if (serviceName === "custom") return "custom";
-  const modes = ["freelancer", "agency", "business", "contractor", "product"];
+  const modes = ["freelancer", "agency", "business", "contractor", "product", "events"];
   for (const m of modes) {
     const pricing = PRICING_MAP[m];
     if (pricing && pricing.SERVICES && pricing.SERVICES[serviceName]) {
@@ -100,6 +102,7 @@ export const MODE_LABELS = {
   business: "Consultant / Business",
   contractor: "Contractor / Trade",
   product: "Product Seller",
+  events: "Events & Photography",
   custom: "Custom",
 };
 
@@ -109,6 +112,7 @@ export const MODE_COLORS = {
   business: "#10b981",
   contractor: "#f87171",
   product: "#38bdf8",
+  events: "#8b5cf6",
   custom: "#F47185",
 };
 
@@ -118,6 +122,7 @@ export const MODE_ICONS = {
   business: "👔",
   contractor: "🏗",
   product: "🛒",
+  events: "🎉",
   custom: "✏️",
 };
 
@@ -206,6 +211,23 @@ export const MODE_NAV_LABELS = {
     paymentSub: "Invoicing schedules, advance deposit, and late fee policies",
     milestonesSub: "Sprint milestones, campaign launches, and sign-offs",
     termsSub: "MSA terms, IP ownership, confidentiality, and cancellation",
+  },
+  events: {
+    profile: "Event / Studio Profile",
+    client: "Client & Host Info",
+    project: "Event & Venue Details",
+    pricing: "Packages & Add-ons",
+    payment: "Booking Deposit & Terms",
+    milestones: "Event Payment Stages",
+    terms: "Event Agreement",
+    preview: "Preview & Export",
+    templates: "Templates",
+    history: "Booking History",
+    projectSub: "Specify event date, venue, guest count, and deliverables",
+    pricingSub: "Event packages, crew/catering add-ons, and custom items",
+    paymentSub: "Booking deposit, balance schedule, and UPI details",
+    milestonesSub: "Booking lock, pre-event setup, and post-event handover",
+    termsSub: "Cancellation, overtime, guest count changes, and media usage",
   },
   custom: {
     profile: "My Profile",

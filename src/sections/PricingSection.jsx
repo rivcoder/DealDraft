@@ -20,6 +20,7 @@ const LINE_ITEM_PLACEHOLDERS = {
   consultant: "e.g. Executive Strategy & Advisory Session",
   contractor: "e.g. Electrical Fixtures & Cable Supply",
   product: "e.g. Custom Foil Stamping / Engraving",
+  events: "e.g. Extra Drone Coverage / Additional 50 Plates",
   agency: "e.g. Influencer Outreach Management",
   custom: "e.g. Additional Service",
 };
@@ -96,6 +97,22 @@ export default function PricingSection({ answers, setAnswers, mode }) {
   const currency = answers.currency || "INR";
   const quote = calculateQuote({ ...answers, mode: activeMode, service: activeServiceKey });
 
+  const getCustomPrice = (mapKey, itemKey) =>
+    answers[mapKey]?.[`${activeServiceKey}:${itemKey}`];
+
+  const setCustomMapPrice = (mapKey, itemKey, val) => {
+    const fullKey = `${activeServiceKey}:${itemKey}`;
+    setAnswers(a => {
+      const nextMap = { ...(a[mapKey] || {}) };
+      if (val === undefined || val === null || val === "") {
+        delete nextMap[fullKey];
+      } else {
+        nextMap[fullKey] = val;
+      }
+      return { ...a, mode: activeMode, [mapKey]: nextMap };
+    });
+  };
+
   const lineItems = answers.lineItems || [];
   const updateLineItem = (i, item) => {
     const updated = [...lineItems];
@@ -154,26 +171,39 @@ export default function PricingSection({ answers, setAnswers, mode }) {
         <Card style={{ marginBottom: 14 }}>
           <CardTitle>Package Type</CardTitle>
           <div className="choice-grid">
-            {Object.entries(service.base).map(([key, v]) => (
-              <ChoiceCard key={key}
-                option={{ value: key, label: v.label, desc: v.desc, price: v.price }}
-                selected={(answers.baseType || Object.keys(service.base)[0]) === key}
-                onClick={() => set("baseType", key)}
-              />
-            ))}
+            {Object.entries(service.base).map(([key, v]) => {
+              const customPrice = getCustomPrice("customBasePrices", key);
+              const effectivePrice = customPrice !== undefined ? Number(customPrice) : v.price;
+              return (
+                <ChoiceCard key={key}
+                  option={{ value: key, label: v.label, desc: v.desc, price: v.price }}
+                  selected={(answers.baseType || Object.keys(service.base)[0]) === key}
+                  onClick={() => set("baseType", key)}
+                  customPrice={customPrice}
+                  onPriceChange={val => setCustomMapPrice("customBasePrices", key, val)}
+                  priceSuffix={key === "hourly" ? "/hr" : ""}
+                  usdText={currency === "USD" ? fmt(effectivePrice, "USD") : ""}
+                />
+              );
+            })}
           </div>
-          {(answers.baseType || Object.keys(service.base)[0]) === "hourly" && (
-            <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.surfaceBorder}` }}>
-              <TextInput
-                label="Estimated Hours"
-                value={answers.consultingHours ?? 1}
-                onChange={v => set("consultingHours", v === "" ? "" : Math.max(1, parseInt(v, 10) || 1))}
-                placeholder="e.g. 10"
-                type="number"
-                hint={`${Math.max(1, parseInt(answers.consultingHours, 10) || 1)} hr(s) × ${fmt(service.base.hourly.price, currency)}/hr = ${fmt(service.base.hourly.price * Math.max(1, parseInt(answers.consultingHours, 10) || 1), currency)}`}
-              />
-            </div>
-          )}
+          {(answers.baseType || Object.keys(service.base)[0]) === "hourly" && (() => {
+            const hrs = Math.max(1, parseInt(answers.consultingHours, 10) || 1);
+            const customHourly = getCustomPrice("customBasePrices", "hourly");
+            const hourlyRate = customHourly !== undefined ? Number(customHourly) : service.base.hourly.price;
+            return (
+              <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.surfaceBorder}` }}>
+                <TextInput
+                  label="Estimated Hours"
+                  value={answers.consultingHours ?? 1}
+                  onChange={v => set("consultingHours", v === "" ? "" : Math.max(1, parseInt(v, 10) || 1))}
+                  placeholder="e.g. 10"
+                  type="number"
+                  hint={`${hrs} hr(s) × ${fmt(hourlyRate, currency)}/hr = ${fmt(hourlyRate * hrs, currency)}`}
+                />
+              </div>
+            );
+          })()}
         </Card>
       )}
 
@@ -199,10 +229,21 @@ export default function PricingSection({ answers, setAnswers, mode }) {
           <CardTitle>Add-on Features</CardTitle>
           <div className="addons-grid">
             {Object.entries(service.addons).map(([key, addon]) => {
+              const customPrice = getCustomPrice("customAddonPrices", key);
+              const effectivePrice = customPrice !== undefined ? Number(customPrice) : addon.price;
+              const usdText = currency === "USD" ? fmt(effectivePrice, "USD") : "";
               if (key === "contentWriting" && answers.service === "website") {
                 return (
                   <div key={key} style={{ gridColumn: "1 / -1" }}>
-                    <FeatureToggle option={{ ...addon, label: "Content Writing (per page)" }} checked={!!answers[key]} onChange={v => set(key, v)} />
+                    <FeatureToggle
+                      option={{ ...addon, label: "Content Writing (per page)" }}
+                      checked={!!answers[key]}
+                      onChange={v => set(key, v)}
+                      customPrice={customPrice}
+                      onPriceChange={val => setCustomMapPrice("customAddonPrices", key, val)}
+                      priceSuffix="/pg"
+                      usdText={usdText}
+                    />
                     {answers[key] && (
                       <div style={{ marginTop: 10, marginBottom: 6, paddingLeft: 4 }}>
                         <TextInput label="Pages needing content" value={answers.pageCount || ""} onChange={v => set("pageCount", v)} placeholder="e.g. 5" type="number" />
@@ -211,7 +252,17 @@ export default function PricingSection({ answers, setAnswers, mode }) {
                   </div>
                 );
               }
-              return <FeatureToggle key={key} option={addon} checked={!!answers[key]} onChange={v => set(key, v)} />;
+              return (
+                <FeatureToggle
+                  key={key}
+                  option={addon}
+                  checked={!!answers[key]}
+                  onChange={v => set(key, v)}
+                  customPrice={customPrice}
+                  onPriceChange={val => setCustomMapPrice("customAddonPrices", key, val)}
+                  usdText={usdText}
+                />
+              );
             })}
           </div>
         </Card>

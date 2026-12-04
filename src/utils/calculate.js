@@ -44,7 +44,7 @@ const ALLOWED_ANSWER_KEYS = [
   "paymentMethods","clientName","clientCompany","clientEmail","clientPhone","clientGst",
   "projectName","projectDescription","projectCategory","startDate","endDate",
   "scopeIncluded","scopeExcluded","deliverables","contentWriting","pageCount",
-  "consultingHours","extraRevisionCost","paymentDueDays","paymentDetails","latePaymentCharge",
+  "consultingHours","customBasePrices","customAddonPrices","extraRevisionCost","paymentDueDays","paymentDetails","latePaymentCharge",
   "latePaymentGrace","termsText","cancellationPolicy","confidentialityClause",
   "includeApproval","notes","internalNotes","validityDays","quoteId",
   // addons — website
@@ -61,6 +61,10 @@ const ALLOWED_ANSWER_KEYS = [
   "multiCurrency","emailMarketing",
   // addons — branding
   "businessCard","letterhead","socialKit","brandGuide","mockups","favicon",
+  // addons — events & photography
+  "decor","soundDj","lighting","emcee","rsvpCoord","hospitality",
+  "drone","sameDayEdit","extraShooter","album","preEvent","rawBackup",
+  "liveCounters","mocktails","serviceStaff","dessertBar",
 ];
 
 export function sanitizeTemplateAnswers(raw) {
@@ -97,6 +101,15 @@ export function generateQuoteId() {
   return `DD-${t}-${r}`;
 }
 
+function resolveCustomPrice(map, serviceKey, itemKey, fallback) {
+  if (!map || typeof map !== "object") return fallback;
+  const raw = map[`${serviceKey}:${itemKey}`];
+  if (raw === undefined || raw === null || raw === "") return fallback;
+  const n = Number(raw);
+  if (!isFinite(n) || isNaN(n) || n < 0) return fallback;
+  return clamp(n, 0, 99999999);
+}
+
 export function calculateQuote(answers) {
   let activeMode = answers.mode || "freelancer";
   let pricing = getPricing(activeMode);
@@ -122,7 +135,10 @@ export function calculateQuote(answers) {
   const baseConfig = service.base?.[baseKey];
   const isHourlyBase = baseKey === "hourly";
   const consultingHours = isHourlyBase ? clamp(answers.consultingHours ?? 1, 1, 9999) : 1;
-  const basePrice = baseConfig ? baseConfig.price * consultingHours : 0;
+  const effectiveBaseRate = baseConfig
+    ? resolveCustomPrice(answers.customBasePrices, serviceKey, baseKey, baseConfig.price)
+    : 0;
+  const basePrice = effectiveBaseRate * consultingHours;
   const resolvedBaseLabel = baseConfig
     ? (isHourlyBase ? `${baseConfig.label} (${consultingHours} hr${consultingHours === 1 ? "" : "s"})` : baseConfig.label)
     : "";
@@ -133,7 +149,8 @@ export function calculateQuote(answers) {
     pagesCost = service.pages[answers.pages]?.price || 0;
     if (answers.contentWriting && answers.pageCount) {
       const pc = clamp(answers.pageCount, 1, 500);
-      pagesCost += (service.addons.contentWriting?.price || 500) * pc;
+      const perPageRate = resolveCustomPrice(answers.customAddonPrices, serviceKey, "contentWriting", service.addons.contentWriting?.price || 500);
+      pagesCost += perPageRate * pc;
     }
   }
 
@@ -142,12 +159,13 @@ export function calculateQuote(answers) {
   const selectedAddons = [];
   Object.entries(service.addons || {}).forEach(([key, config]) => {
     if (answers[key] && key !== "contentWriting") {
-      addonTotal += config.price;
-      selectedAddons.push({ key, label: config.label, icon: config.icon, cost: config.price });
+      const addonPrice = resolveCustomPrice(answers.customAddonPrices, serviceKey, key, config.price);
+      addonTotal += addonPrice;
+      selectedAddons.push({ key, label: config.label, icon: config.icon, cost: addonPrice });
     }
   });
   if (answers.contentWriting && answers.pageCount && answers.service === "website") {
-    const perPage = service.addons.contentWriting?.price || 500;
+    const perPage = resolveCustomPrice(answers.customAddonPrices, serviceKey, "contentWriting", service.addons.contentWriting?.price || 500);
     const pages = clamp(answers.pageCount, 1, 500);
     selectedAddons.push({ key: "contentWriting", label: `Content Writing (${pages} pages)`, icon: "✍️", cost: perPage * pages });
   }

@@ -53,6 +53,7 @@ function buildPDFHtml(answers, quote, currency, profile) {
     consultant: { providerRole: "Consultant / Advisory Firm", projectSection: "Engagement & Scope Details", sigRole: "Consultant Signature", addonsSection: "Included Services & Support" },
     contractor: { providerRole: "Contractor / Trade Firm", projectSection: "Work & Site Scope Details", sigRole: "Contractor Signature", addonsSection: "Included Scope & Extras" },
     product: { providerRole: "Store / Supplier", projectSection: "Order Specifications", sigRole: "Supplier Signature", addonsSection: "Included Add-ons & Packaging" },
+    events: { providerRole: "Event / Studio Team", projectSection: "Event & Venue Details", sigRole: "Event / Studio Signature", addonsSection: "Included Event & Crew Add-ons" },
     agency: { providerRole: "Agency / Studio", projectSection: "Campaign & SOW Details", sigRole: "Agency Representative Signature", addonsSection: "Included Services & Add-ons" },
     custom: {
       providerRole: customRole || "Provider / Business",
