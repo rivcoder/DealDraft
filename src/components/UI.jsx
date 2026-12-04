@@ -524,11 +524,12 @@ export function Card({ children, style = {} }) {
   );
 }
 
-export function CardTitle({ children }) {
+export function CardTitle({ children, style = {} }) {
   return (
     <div style={{
       fontSize: 12, fontWeight: 600, color: C.textMuted,
-      marginBottom: 14, textTransform: "uppercase", letterSpacing: 0.6
+      marginBottom: 14, textTransform: "uppercase", letterSpacing: 0.6,
+      ...style
     }}>
       {children}
     </div>

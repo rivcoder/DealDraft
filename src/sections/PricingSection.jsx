@@ -208,7 +208,7 @@ export default function PricingSection({ answers, setAnswers, mode }) {
       )}
 
       {/* Pages (website only) */}
-      {!isBlankCustom && answers.service === "website" && service?.pages && (
+      {!isBlankCustom && activeServiceKey === "website" && service?.pages && (
         <Card style={{ marginBottom: 14 }}>
           <CardTitle>Number of Pages</CardTitle>
           <div className="choice-grid">
@@ -232,7 +232,7 @@ export default function PricingSection({ answers, setAnswers, mode }) {
               const customPrice = getCustomPrice("customAddonPrices", key);
               const effectivePrice = customPrice !== undefined ? Number(customPrice) : addon.price;
               const usdText = currency === "USD" ? fmt(effectivePrice, "USD") : "";
-              if (key === "contentWriting" && answers.service === "website") {
+              if (key === "contentWriting" && activeServiceKey === "website") {
                 return (
                   <div key={key} style={{ gridColumn: "1 / -1" }}>
                     <FeatureToggle
@@ -378,7 +378,7 @@ export default function PricingSection({ answers, setAnswers, mode }) {
           {(quote.basePrice + quote.pagesCost > 0) && (
             <PriceRow label="Base service" value={fmt(quote.basePrice + quote.pagesCost, currency)} />
           )}
-          {quote.addonTotal > 0 && <PriceRow label={`Add-ons (${quote.selectedAddons.length})`} value={`+${fmt(quote.addonTotal + quote.revisionCost, currency)}`} />}
+          {(quote.addonTotal + quote.revisionCost > 0) && <PriceRow label={`Add-ons (${quote.selectedAddons.length})`} value={`+${fmt(quote.addonTotal + quote.revisionCost, currency)}`} />}
           {quote.lineItemTotal > 0 && <PriceRow label="Line items" value={`+${fmt(quote.lineItemTotal, currency)}`} />}
           <Divider style={{ margin: "10px 0" }} />
           <PriceRow label="Subtotal" value={fmt(quote.subtotal, currency)} bold />

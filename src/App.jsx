@@ -40,7 +40,7 @@ const GROUPS = [
 const DEFAULT_ANSWERS = {
   service: null, baseType: null, pages: null,
   revisions: "2", timeline: "standard", consultingHours: 1,
-  customBasePrices: {}, customAddonPrices: {},
+  customBasePrices: {}, customAddonPrices: {}, customTiers: {},
   currency: "INR", discount: false, discountPct: 0,
   includeGst: false, advancePct: 50, validityDays: 30,
   lineItems: [], milestones: [], platforms: [], paymentMethods: [],

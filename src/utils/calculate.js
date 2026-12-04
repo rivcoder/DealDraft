@@ -40,8 +40,9 @@ export function clamp(val, min, max) {
 // Safe allowed keys for template loading — prevents malicious key injection
 const ALLOWED_ANSWER_KEYS = [
   "mode","service","baseType","pages","revisions","timeline","currency","discount",
-  "discountPct","includeGst","advancePct","lineItems","milestones","platforms",
-  "paymentMethods","clientName","clientCompany","clientEmail","clientPhone","clientGst",
+  "discountPct","includeGst","advancePct","showPackageTiers","customTiers","lineItems","milestones","platforms",
+  "paymentMethods","freelancerName","freelancerCompany","freelancerEmail","freelancerPhone",
+  "clientName","clientCompany","clientEmail","clientPhone","clientGst",
   "projectName","projectDescription","projectCategory","startDate","endDate",
   "scopeIncluded","scopeExcluded","deliverables","contentWriting","pageCount",
   "consultingHours","customBasePrices","customAddonPrices","extraRevisionCost","paymentDueDays","paymentDetails","latePaymentCharge",
@@ -61,6 +62,22 @@ const ALLOWED_ANSWER_KEYS = [
   "multiCurrency","emailMarketing",
   // addons — branding
   "businessCard","letterhead","socialKit","brandGuide","mockups","favicon",
+  // addons — agency
+  "security","performance","support","adCreatives","videoScript","printCollateral",
+  "reporting","strategyCall","priorityTurnaround","adSpend","influencer",
+  "emailCampaign","videoAds",
+  // addons — business & consultant
+  "report","followUp","implementation","presentation","research",
+  "workbook","groupSession","recording","assessment","certification",
+  "stakeholder","competitorAnalysis","financialModel","legalReview","changeManagement",
+  "weeklyCall","teamTraining",
+  // addons — contractor & trades
+  "architectural","structural","electrical","plumbing","tiling","painting",
+  "siteSupervision","furniture","customFurniture","supervision","vastu",
+  "smartHome","soilTesting","qualityAudit","permit","insurance",
+  // addons — product & wholesale
+  "customization","installation","updates","license","customPacking",
+  "shipping","qualityCheck","exclusivity","dedicatedAccount","priorityStock","creditTerms",
   // addons — events & photography
   "decor","soundDj","lighting","emcee","rsvpCoord","hospitality",
   "drone","sameDayEdit","extraShooter","album","preEvent","rawBackup",
@@ -145,13 +162,8 @@ export function calculateQuote(answers) {
 
   // Pages cost (website only)
   let pagesCost = 0;
-  if (answers.service === "website" && answers.pages) {
+  if (serviceKey === "website" && answers.pages) {
     pagesCost = service.pages[answers.pages]?.price || 0;
-    if (answers.contentWriting && answers.pageCount) {
-      const pc = clamp(answers.pageCount, 1, 500);
-      const perPageRate = resolveCustomPrice(answers.customAddonPrices, serviceKey, "contentWriting", service.addons.contentWriting?.price || 500);
-      pagesCost += perPageRate * pc;
-    }
   }
 
   // Standard addons
@@ -164,10 +176,12 @@ export function calculateQuote(answers) {
       selectedAddons.push({ key, label: config.label, icon: config.icon, cost: addonPrice });
     }
   });
-  if (answers.contentWriting && answers.pageCount && answers.service === "website") {
+  if (answers.contentWriting && answers.pageCount && serviceKey === "website") {
     const perPage = resolveCustomPrice(answers.customAddonPrices, serviceKey, "contentWriting", service.addons.contentWriting?.price || 500);
     const pages = clamp(answers.pageCount, 1, 500);
-    selectedAddons.push({ key: "contentWriting", label: `Content Writing (${pages} pages)`, icon: "✍️", cost: perPage * pages });
+    const cwCost = perPage * pages;
+    addonTotal += cwCost;
+    selectedAddons.push({ key: "contentWriting", label: `Content Writing (${pages} pages)`, icon: "✍️", cost: cwCost });
   }
 
   // Revisions
@@ -205,10 +219,18 @@ export function calculateQuote(answers) {
   const gst = answers.includeGst ? afterDiscount * 0.18 : 0;
   const total = afterDiscount + gst;
 
-  const tierComparison = Object.entries(TIERS).map(([key, tier]) => ({
-    key, label: tier.label, desc: tier.desc, color: tier.color,
-    total: Math.round(total * tier.multiplier),
-  }));
+  const tierComparison = Object.entries(TIERS).map(([key, tier]) => {
+    const ovr = answers.customTiers?.[key];
+    const customLabel = typeof ovr?.label === "string" && ovr.label.trim() ? ovr.label.trim() : tier.label;
+    const customDesc = typeof ovr?.desc === "string" && ovr.desc.trim() ? ovr.desc.trim() : tier.desc;
+    return {
+      key,
+      label: customLabel,
+      desc: customDesc,
+      color: tier.color,
+      total: Math.round(total * tier.multiplier),
+    };
+  });
 
   // Payment schedule — clamp advance 0-100
   const advancePct = clamp(answers.advancePct ?? 50, 0, 100);

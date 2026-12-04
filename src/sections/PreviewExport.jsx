@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { calculateQuote, fmt, generateWhatsAppMessage, generateEmailBody, generateTextQuote, saveQuoteToHistory, generateQuoteId, sanitize, sanitizeMultiline } from "../utils/calculate";
-import { loadCustomConfig } from "../data/pricingLoader";
+import { loadCustomConfig, getPricingForMode } from "../data/pricingLoader";
 import { extractUpiId, buildUpiUri, generateQrSvg } from "../utils/qr";
-import { Card, CardTitle, PriceRow, Btn, Divider, C } from "../components/UI";
+import { Card, CardTitle, PriceRow, Btn, Divider, Toggle, TextInput, C } from "../components/UI";
 
 // ── PDF Generator ─────────────────────────────────────────────────────────────
 function buildPDFHtml(answers, quote, currency, profile) {
@@ -45,7 +45,9 @@ function buildPDFHtml(answers, quote, currency, profile) {
   const mode = answers.mode || "freelancer";
   const customCfg = mode === "custom" ? loadCustomConfig() : null;
   const customRole = customCfg?.roleName ? sanitize(customCfg.roleName) : "";
-  const showPackages = mode === "custom" ? !!customCfg?.showPackages : true;
+  const showPackages = answers.showPackageTiers !== undefined
+    ? !!answers.showPackageTiers
+    : (mode === "custom" ? !!customCfg?.showPackages : true);
   const showPayment = mode === "custom" ? customCfg?.sections?.payment !== false : true;
   const MODE_PDF_LABELS = {
     freelancer: { providerRole: "Freelancer / Developer", projectSection: "Project Scope & Deliverables", sigRole: "Freelancer Signature", addonsSection: "Included Features & Add-ons" },
@@ -206,28 +208,6 @@ ${answers.projectDescription || answers.scopeIncluded || answers.scopeExcluded |
   ${deliverables ? `<div style="margin-top:10px"><div class="info-label" style="margin-bottom:5px">Key Deliverables</div><div class="scope-box">${deliverables}</div></div>` : ""}
 </div>` : ""}
 
-<!-- PRICE BREAKDOWN -->
-<div class="section">
-  <div class="section-title">Price Breakdown</div>
-  <table>
-    <tr><th>Item</th><th style="text-align:right">Amount</th></tr>
-    ${quote.basePrice > 0 ? `<tr><td>Base — ${baseTypeLabel}</td><td class="amount">${fmt(quote.basePrice, currency)}</td></tr>` : ""}
-    ${quote.pagesCost > 0 && answers.service === "website" ? `<tr><td>Pages</td><td class="amount">+${fmt(quote.pagesCost, currency)}</td></tr>` : ""}
-    ${quote.selectedAddons.map(a => `<tr><td>${sanitize(a.icon)} ${sanitize(a.label)}</td><td class="amount">+${fmt(a.cost, currency)}</td></tr>`).join("")}
-    ${(answers.lineItems || []).map(item => {
-      let amt = 0, desc = sanitize(item.description || "Line item");
-      if (item.type === "hourly") { amt = (parseFloat(item.hours)||0)*(parseFloat(item.rate)||0); desc += ` (${sanitize(item.hours)}h × ₹${sanitize(item.rate)}/hr)`; }
-      else if (item.type === "quantity") { amt = (parseFloat(item.qty)||0)*(parseFloat(item.unitPrice)||0); desc += ` (${sanitize(item.qty)} × ₹${sanitize(item.unitPrice)})`; }
-      else amt = parseFloat(item.amount)||0;
-      return amt > 0 ? `<tr><td>${desc}</td><td class="amount">+${fmt(amt, currency)}</td></tr>` : "";
-    }).join("")}
-    <tr><td><strong>Subtotal</strong></td><td class="amount"><strong>${fmt(quote.subtotal, currency)}</strong></td></tr>
-    ${quote.discount > 0 ? `<tr><td class="discount">Discount (${quote.discountPct}%)</td><td class="amount discount">−${fmt(quote.discount, currency)}</td></tr>` : ""}
-    ${quote.gst > 0 ? `<tr><td>GST (18%)</td><td class="amount">+${fmt(quote.gst, currency)}</td></tr>` : ""}
-    <tr class="total-row"><td>TOTAL ESTIMATE</td><td class="amount">${fmt(quote.total, currency)}</td></tr>
-  </table>
-</div>
-
 <!-- PACKAGE TIERS -->
 ${showPackages ? `
 <div class="section">
@@ -242,6 +222,28 @@ ${showPackages ? `
       </div>`).join("")}
   </div>
 </div>` : ""}
+
+<!-- PRICE BREAKDOWN -->
+<div class="section">
+  <div class="section-title">Price Breakdown</div>
+  <table>
+    <tr><th>Item</th><th style="text-align:right">Amount</th></tr>
+    ${quote.basePrice > 0 ? `<tr><td>Base — ${baseTypeLabel}</td><td class="amount">${fmt(quote.basePrice, currency)}</td></tr>` : ""}
+    ${quote.pagesCost > 0 ? `<tr><td>Pages</td><td class="amount">+${fmt(quote.pagesCost, currency)}</td></tr>` : ""}
+    ${quote.selectedAddons.map(a => `<tr><td>${sanitize(a.icon)} ${sanitize(a.label)}</td><td class="amount">+${fmt(a.cost, currency)}</td></tr>`).join("")}
+    ${(answers.lineItems || []).map(item => {
+      let amt = 0, desc = sanitize(item.description || "Line item");
+      if (item.type === "hourly") { amt = (parseFloat(item.hours)||0)*(parseFloat(item.rate)||0); desc += ` (${sanitize(item.hours)}h × ₹${sanitize(item.rate)}/hr)`; }
+      else if (item.type === "quantity") { amt = (parseFloat(item.qty)||0)*(parseFloat(item.unitPrice)||0); desc += ` (${sanitize(item.qty)} × ₹${sanitize(item.unitPrice)})`; }
+      else amt = parseFloat(item.amount)||0;
+      return amt > 0 ? `<tr><td>${desc}</td><td class="amount">+${fmt(amt, currency)}</td></tr>` : "";
+    }).join("")}
+    <tr><td><strong>Subtotal</strong></td><td class="amount"><strong>${fmt(quote.subtotal, currency)}</strong></td></tr>
+    ${quote.discount > 0 ? `<tr><td class="discount">Discount (${quote.discountPct}%)</td><td class="amount discount">−${fmt(quote.discount, currency)}</td></tr>` : ""}
+    ${quote.gst > 0 ? `<tr><td>GST (18%)</td><td class="amount">+${fmt(quote.gst, currency)}</td></tr>` : ""}
+    <tr class="total-row"><td>TOTAL ESTIMATE</td><td class="amount">${fmt(quote.total, currency)}</td></tr>
+  </table>
+</div>
 
 <!-- PAYMENT TERMS & UPI QR -->
 ${showPayment ? `
@@ -364,6 +366,7 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
   const [saved, setSaved] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [linkError, setLinkError] = useState("");
+  const [editingTiers, setEditingTiers] = useState(false);
 
   const answersWithId = { ...answers, quoteId };
   const quote = calculateQuote(answersWithId);
@@ -417,7 +420,20 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
   const validityDays = answers.validityDays ?? 30;
   const isCustomMode = (answers.mode || "freelancer") === "custom";
   const customCfgPreview = isCustomMode ? loadCustomConfig() : null;
-  const showPackages = isCustomMode ? !!customCfgPreview?.showPackages : true;
+  const showPackages = answers.showPackageTiers !== undefined
+    ? !!answers.showPackageTiers
+    : (isCustomMode ? !!customCfgPreview?.showPackages : true);
+  const defaultTiers = getPricingForMode(answers.mode || "freelancer").TIERS || {};
+  const hasCustomTiers = Object.values(answers.customTiers || {}).some(t => (t?.label && t.label.trim()) || (t?.desc && t.desc.trim()));
+  const updateTierField = (tierKey, field, val) => {
+    setAnswers(a => {
+      const nextTiers = { ...(a.customTiers || {}) };
+      const cur = { ...(nextTiers[tierKey] || {}), [field]: val };
+      if (!cur.label && !cur.desc) delete nextTiers[tierKey];
+      else nextTiers[tierKey] = cur;
+      return { ...a, customTiers: nextTiers };
+    });
+  };
   const showPayment = isCustomMode ? customCfgPreview?.sections?.payment !== false : true;
   const portalCustomMeta = isCustomMode ? {
     showPackages,
@@ -478,23 +494,96 @@ export default function PreviewExport({ answers, setAnswers, profile, onNew, set
       )}
 
       {/* Tiers */}
-      {showPackages && (
-        <Card style={{ marginBottom: 14 }}>
-          <CardTitle>Package Options</CardTitle>
-          <div className="packages-container" style={{ display: "flex", gap: 8 }}>
-            {quote.tierComparison.map(tier => (
-              <div key={tier.key} style={{
-                flex: 1, background: tier.key === "standard" ? C.surfaceHigh : C.base, borderRadius: 8, padding: 14, textAlign: "center",
-                border: `1.5px solid ${tier.key === "standard" ? C.accent : C.surfaceBorder}`,
-              }}>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: tier.key === "standard" ? C.text : C.textMuted, marginBottom: 5, textTransform: "uppercase" }}>{tier.label}</div>
-                <div style={{ fontSize: 15, fontWeight: 800, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(tier.total, currency)}</div>
-                <div style={{ fontSize: 10.5, color: C.textMuted, marginTop: 3 }}>{tier.desc}</div>
+      <Card style={{ marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+          <CardTitle style={{ marginBottom: 0 }}>Package Options (3-Tier Comparison)</CardTitle>
+          {showPackages && (
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              {hasCustomTiers && (
+                <button
+                  type="button"
+                  onClick={() => setAnswers(a => ({ ...a, customTiers: {} }))}
+                  style={{
+                    border: `1px solid ${C.surfaceBorderHover}`, background: "#FFFFFF",
+                    color: C.textSub, borderRadius: 6, padding: "5px 9px",
+                    fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+                  }}
+                >
+                  ↺ Reset
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setEditingTiers(v => !v)}
+                style={{
+                  border: `1px solid ${editingTiers ? C.accent : C.surfaceBorderHover}`,
+                  background: editingTiers ? C.accent : C.surfaceHigh,
+                  color: editingTiers ? "#FFFFFF" : C.text,
+                  borderRadius: 6, padding: "5px 11px",
+                  fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+                }}
+              >
+                {editingTiers ? "Done Editing" : "Customize Tiers"}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <Toggle
+          label="Show 3-Tier Package Comparison"
+          sublabel="Shows Basic / Standard / Premium options in preview, PDF & client portal"
+          checked={showPackages}
+          onChange={v => {
+            setAnswers(a => ({ ...a, showPackageTiers: v }));
+            if (!v) setEditingTiers(false);
+          }}
+        />
+
+        {showPackages && (
+          <div style={{ marginTop: 12 }}>
+            <div className="packages-container" style={{ display: "flex", gap: 8 }}>
+              {quote.tierComparison.map(tier => (
+                <div key={tier.key} style={{
+                  flex: 1, background: tier.key === "standard" ? C.surfaceHigh : C.base, borderRadius: 8, padding: 14, textAlign: "center",
+                  border: `1.5px solid ${tier.key === "standard" ? C.accent : C.surfaceBorder}`,
+                }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: tier.key === "standard" ? C.text : C.textMuted, marginBottom: 5, textTransform: "uppercase" }}>{tier.label}</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmt(tier.total, currency)}</div>
+                  <div style={{ fontSize: 10.5, color: C.textMuted, marginTop: 3 }}>{tier.desc}</div>
+                </div>
+              ))}
+            </div>
+
+            {editingTiers && (
+              <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.surfaceBorder}`, display: "grid", gap: 10 }}>
+                {quote.tierComparison.map(tier => {
+                  const def = defaultTiers[tier.key] || {};
+                  const cur = answers.customTiers?.[tier.key] || {};
+                  return (
+                    <div key={tier.key} className="grid-2-col" style={{
+                      display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 10,
+                      background: C.base, padding: 10, borderRadius: 8, border: `1px solid ${C.surfaceBorder}`,
+                    }}>
+                      <TextInput
+                        label={`${def.label || tier.key} Title`}
+                        value={cur.label ?? ""}
+                        onChange={v => updateTierField(tier.key, "label", v)}
+                        placeholder={def.label || tier.label}
+                      />
+                      <TextInput
+                        label="What's included / Description"
+                        value={cur.desc ?? ""}
+                        onChange={v => updateTierField(tier.key, "desc", v)}
+                        placeholder={def.desc || tier.desc}
+                      />
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            )}
           </div>
-        </Card>
-      )}
+        )}
+      </Card>
 
       {/* Breakdown */}
       <Card style={{ marginBottom: 14 }}>
