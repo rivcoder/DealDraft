@@ -2,7 +2,7 @@
   "name": "dealdraft",
   "version": "1.0.0",
   "private": true,
-  "homepage": "https://rivcoder.github.io/DealDraft",
+  "homepage": "https://dealdraft.kaushift.com",
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
